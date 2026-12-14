@@ -1,3 +1,19 @@
+from typing import Literal, Optional
+from pydantic import BaseModel
+
+
+class MedicinePlan(BaseModel):
+    drug_name: str
+    form: Literal["tablet", "capsule", "syrup", "drops", "cream", "inhaler", "other"]
+    morning: Optional[float] = None
+    noon: Optional[float] = None
+    night: Optional[float] = None
+    meal: Optional[Literal["before_food", "after_food", "anytime"]] = None
+    days: Optional[int] = None
+    needs_review: bool = False
+    review_reason: str = ""
+
+
 TIMING_MAP: dict[str, tuple[float, float, float]] = {
     "1-0-0": (1.0, 0.0, 0.0),
     "0-1-0": (0.0, 1.0, 0.0),
@@ -21,6 +37,7 @@ MEAL_MAP: dict[str, Literal["before_food", "after_food", "anytime"]] = {
     "AF": "after_food",
 }
 
+
 def draft_from_shorthand(
     drug_name: str,
     form: str,
@@ -33,12 +50,12 @@ def draft_from_shorthand(
 
     timing = TIMING_MAP.get(clean_freq)
     meal = MEAL_MAP.get(clean_food)
+    valid_form = form if form in {"tablet", "capsule", "syrup", "drops", "cream", "inhaler"} else "other"
 
-    # Flag anything unrecognized or non-oral (syrups/creams need careful dosing)
     if timing is None:
         return MedicinePlan(
             drug_name=drug_name,
-            form=form if form in {"tablet", "capsule", "syrup", "drops", "cream", "inhaler"} else "other",
+            form=valid_form,
             meal=meal,
             days=days,
             needs_review=True,
@@ -47,7 +64,7 @@ def draft_from_shorthand(
 
     return MedicinePlan(
         drug_name=drug_name,
-        form=form if form in {"tablet", "capsule", "syrup", "drops", "cream", "inhaler"} else "other",
+        form=valid_form,
         morning=timing[0],
         noon=timing[1],
         night=timing[2],

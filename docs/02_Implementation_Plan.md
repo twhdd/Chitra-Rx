@@ -21,7 +21,7 @@ One flow: **photo of prescription → verified structured data → wordless plan
 
 Design rules that never bend:
 1. The patient view has zero visible text, numerals or labelled buttons.
-2. The schedule comes from a deterministic lookup table plus the model, never the model alone.
+2. The schedule comes from a deterministic lookup table. The model only cross-checks it, and the app works without it.
 3. No plan reaches the patient before the pharmacist confirms it.
 4. Never guess a dose. Anything ambiguous goes to the verify screen.
 
@@ -91,7 +91,19 @@ Notes:
 | Stat | Single immediate dose | review |
 | ½, 1/2 | Half tablet | 0.5, review if unclear |
 
-Rules: an unknown token, a count above 4 per slot, or a conflict between two readings means `needs_review`.
+**Duration** (`N` is a whole number of 1 or more; stored in `days`):
+
+| Written | Meaning | `days` |
+|---|---|---|
+| x N days, x Nd, for N days | N days | N |
+| for N week(s) | N weeks | 7 × N |
+| x N/7 | N days | N |
+| x N/52 | N weeks | 7 × N |
+| x N/12 | N months, counted as 30 days each | 30 × N |
+
+A fraction after `x` with denominator 7, 52 or 12 is a duration, **never a dose**. A fraction next to the medicine or its form (`1/2 tab`, `½`) is a dose. Test both: `x 1/12` gives 30 days with no dose change, and `1/2 tab` gives 0.5.
+
+Rules: an unknown token, a count above 4 per slot, a missing or unrecognised duration (for example `x 1/2`), or a conflict between two readings means `needs_review`.
 
 **Adaption-tuned model:** takes the messy text from Gemini (for example `Tab Metformin 500 1-0-1 AC x 1/12`) and outputs the slot/food/days fields. It is a second opinion on top of the table, and the plan is built to work if it is missing. If model and table disagree, flag for review.
 
@@ -233,7 +245,7 @@ Backup plan: demo mode replays cached results if Wi-Fi or an API fails.
 | Adaption model underperforms | Pipeline works with Gemini plus the table alone |
 | API or Wi-Fi failure at the venue | Cached demo mode, pre-generated voice clips |
 | Inflated metrics | Hand-written, separate test set |
-| Scope creep | One language, one flow, optional items last |
+| Scope creep | One flow, one language end to end before adding the second, optional items last |
 | Misuse as medical advice | Clear "aid, not advice" framing; no diagnosis, no dose changes |
 
 ---
@@ -242,13 +254,14 @@ Backup plan: demo mode replays cached results if Wi-Fi or an API fails.
 
 - [ ] Claim Adaption credits; explore the dashboard
 - [ ] Get Gemini and ElevenLabs keys; make a "hello world" call for each
-- [ ] Choose the target language and test an ElevenLabs voice for it
+- [ ] Test ElevenLabs voices in Hindi and Tamil (languages decided 10 Dec)
 - [ ] Collect or mock 10 test prescriptions (no real patient details)
 - [ ] Sketch the icon vocabulary on paper
 - [ ] Freeze the JSON schema and assign module owners
-- [ ] Set up an empty repo, `CLAUDE.md`, and a deployment target
+- [x] Set up a repo
+- [ ] Add `CLAUDE.md` and a deployment target
 - [ ] Read the Unstop rules on pre-built code and AI-assisted coding
-- [ ] Confirm the team name, member details and PPT deadline on Unstop
+- [x] Confirm the team name, member details and PPT deadline (deadline was 11 Dec, 11:59 PM IST)
 
 ---
 
@@ -274,8 +287,8 @@ Backup plan: demo mode replays cached results if Wi-Fi or an API fails.
 ## 12. Open questions (not answered by the brief)
 
 - ~~Team name.~~ Decided 10 Dec: internshippls.
-- Which language(s) for voice, and whether ElevenLabs supports them.
+- ~~Which language(s) for voice.~~ Decided 10 Dec: Hindi and Tamil. Still open: whether ElevenLabs handles both well.
 - Which base models Adaption offers, and whether it supports our task as planned.
 - Event rules on pre-built code, AI-assisted coding, and the pitch time limit.
-- The Unstop deadline for the Round 1 PPT.
-- Judging criteria (not stated in the track brief).
+- ~~The Unstop deadline for the Round 1 PPT.~~ 11 Dec, 11:59 PM IST (Unstop page, read 10 Dec).
+- ~~Judging criteria.~~ Round 1, from the same page: problem understanding, innovation, feasibility, impact, use of AI/tech. Criteria for the 15 Dec finale are not confirmed.

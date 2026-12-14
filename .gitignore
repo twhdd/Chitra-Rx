@@ -1,0 +1,8 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Kept local
+docs/03_Claude_Code_Uses.md
+docs/handoffs/

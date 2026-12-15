@@ -113,15 +113,25 @@ def _same_instruction(text: str | None) -> str:
 
 
 def _refuse_flagged_instructions(request: PlanRequest, stored: store.StoredExtraction) -> None:
-    """Contract check 4: a QID or STAT medicine cannot return under a cleaned-up flag list."""
-    blocked = {
-        _same_instruction(drug.get("sig_text")): flag
-        for drug in stored.drugs
-        for flag in ("qid", "stat")
-        if flag in drug.get("flags", []) and _same_instruction(drug.get("sig_text"))
-    }
+    """A7: a QID or STAT medicine cannot return under a cleaned-up flag list.
+
+    The stored extraction is the only authority. A submitted medicine is refused when its sig_text
+    matches a flagged original (contract check 4), or when its name matches one. The name rule means
+    nulling, omitting or rewriting sig_text cannot hide a flagged medicine (CONTRACT_VERSION C13).
+    """
+    by_sig: dict[str, str] = {}
+    by_name: dict[str, str] = {}
+    for original in stored.drugs:
+        flag = next((f for f in ("qid", "stat") if f in (original.get("flags") or [])), None)
+        if flag is None:
+            continue
+        if _same_instruction(original.get("sig_text")):
+            by_sig[_same_instruction(original.get("sig_text"))] = flag
+        if _same_instruction(original.get("name")):
+            by_name[_same_instruction(original.get("name"))] = flag
     for number, drug in enumerate(request.drugs, start=1):
-        flag = blocked.get(_same_instruction(drug.sig_text))
+        flag = by_sig.get(_same_instruction(drug.sig_text)) if _same_instruction(drug.sig_text) else None
+        flag = flag or by_name.get(_same_instruction(drug.name))
         if flag:
             raise HTTPException(
                 status_code=422,

@@ -42,6 +42,7 @@ The project lead approved the following on 15 Dec 2026, in the working session w
 | C8 | Slot values are in steps of 0.5 (SRS says "halves allowed"). Response code for a created plan is 200. 413 and 415 for uploads, with a 10 MiB reference limit. | The SRS gives no codes or increment. |
 | C9 | An unreadable duration marker (punctuation only, e.g. `x ?`) leaves `slots` as read and sets only `days` to `null`, with `drugs[i].days` in `needs_review`. Any unrecognized letter or digit token that affects dosing interpretation still makes `slots` null. | The Amoxicillin fixture (`1-1-1 x ?`) keeps its 1-1-1 schedule; A2 and FR-21 pointed two ways. Approved by the project lead on 15 Dec 2026, unlike C1 to C8. |
 | C10 | `audio.as_needed` is always present in plan responses, including as `null` when not applicable or when clip generation fails. An as-needed medicine has no slot clips. | Approved P4 as-needed audio behavior; the four-key response shape is recorded in A8. |
+| C13 | **Proposed, not yet approved.** A7 also refuses a drug whose normalised `name` equals the name of a stored `qid` / `stat` medicine, whatever its `sig_text` (null, omitted, empty or rewritten). C5's sig_text match is kept. | C5 let a client null or edit `sig_text` and turn a QID medicine into a verified 1-1-1 plan. Stricter than frozen A7; needs project-lead review. A pharmacist who must keep such a medicine has to re-upload. |
 
 ## Not frozen
 

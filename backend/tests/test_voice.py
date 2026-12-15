@@ -122,6 +122,32 @@ def test_example_prefix_only_when_asked(fake_audio):
     assert fake_audio[1][0].startswith("This is an example. From the packet")
 
 
+def test_as_needed_gets_a_clip_naming_the_sticker(fake_audio):
+    drug = {**DRUG, "slots": None, "as_needed": True, "flags": ["sos"],
+            "marker_colour": "orange", "marker_shape": "star"}
+    clips = voice.make_clips(drug, "en")
+    assert clips["morning"] is None and clips["noon"] is None and clips["night"] is None
+    assert clips["as_needed"]
+    assert fake_audio[0][0] == "Take the medicine from the packet with the orange star sticker only when you need it."
+
+
+def test_as_needed_without_wording_gets_ask_pharmacist(fake_audio):
+    drug = {**DRUG, "form": "injection", "slots": None, "as_needed": True, "flags": ["sos"],
+            "marker_colour": "orange", "marker_shape": "star"}
+    assert voice.make_clips(drug, "en")["as_needed"]
+    assert fake_audio[0][0] == voice.PROMPTS["ask_pharmacist"]["en"]
+
+
+def test_scheduled_drugs_have_only_the_three_slot_keys(fake_audio):
+    drug = {**DRUG, "marker_colour": "blue", "marker_shape": "circle"}
+    assert set(voice.make_clips(drug, "en")) == {"morning", "noon", "night"}
+
+
+def test_readback_copes_with_null_slots():
+    text = voice.readback_text(extraction({**DRUG, "slots": None, "as_needed": True, "flags": ["sos"]}), "en")
+    assert "could not read the times" in text
+
+
 def test_voice_failure_gives_none_not_a_crash(monkeypatch, tmp_path):
     monkeypatch.setattr(voice, "AUDIO_DIR", tmp_path)
     monkeypatch.setattr(voice, "_audio_bytes", lambda *a: None)

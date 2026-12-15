@@ -200,7 +200,7 @@ def _clip(text: str, language: str) -> str | None:
 
 
 def make_clips(drug: dict, language: str, example: bool = False) -> dict:
-    """Dose clips for a verified plan.
+    """Dose clips for a verified plan, including as_needed for an as-needed medicine.
 
     A dose we have no sentence for gets the fixed "ask the pharmacist" clip, not silence.
     example=True puts "This is an example." in front of every dose sentence (sample plan).

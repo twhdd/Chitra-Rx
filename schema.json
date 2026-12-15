@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/twhdd/Chitra-Rx/blob/contract-freeze-v1/schema.json",
+  "$id": "https://github.com/twhdd/Chitra-Rx/blob/integration-p3-p4/schema.json",
   "title": "Chitra Rx API contract",
-  "$comment": "Contract v1.0.0, frozen 2026-12-15. See docs/contract/API_CONTRACT.md. Cross-field server rules that JSON Schema cannot express are listed there.",
+  "$comment": "Contract v2.0.0, approved 2026-12-15. See docs/contract/API_CONTRACT.md. Cross-field server rules that JSON Schema cannot express are listed there.",
   "oneOf": [
     {
       "$ref": "#/$defs/ExtractionResponse"
@@ -164,7 +164,8 @@
       "required": [
         "morning",
         "noon",
-        "night"
+        "night",
+        "as_needed"
       ],
       "properties": {
         "morning": {
@@ -188,6 +189,16 @@
           ]
         },
         "night": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/AudioPath"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "as_needed": {
           "oneOf": [
             {
               "$ref": "#/$defs/AudioPath"
@@ -631,6 +642,13 @@
             "properties": {
               "slots": {
                 "type": "null"
+              },
+              "audio": {
+                "properties": {
+                  "morning": { "type": "null" },
+                  "noon": { "type": "null" },
+                  "night": { "type": "null" }
+                }
               }
             },
             "required": [
@@ -680,6 +698,13 @@
               },
               "days": {
                 "type": "integer"
+              },
+              "audio": {
+                "properties": {
+                  "as_needed": {
+                    "type": "null"
+                  }
+                }
               }
             }
           }

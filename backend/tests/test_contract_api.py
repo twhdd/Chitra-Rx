@@ -178,17 +178,27 @@ def test_plan_matches_the_frozen_fixture_shape(client, spoken):
         ("blue", "circle"), ("orange", "square"), ("black", "triangle"), ("yellow", "star")]
 
 
-def test_dose_audio_names_the_marker_and_as_needed_makes_no_clip(client, spoken):
+def test_dose_audio_names_the_marker_and_as_needed_gets_one_clip(client, spoken):
     seed()
     request = {**plan_request(), "language": "en"}
     body = client.post("/plan", json=request).json()
     texts = [t for _, t in spoken]
     assert any("blue circle sticker" in t and "one tablet before food, in the morning" in t for t in texts)
     assert not any("ask the pharmacist" in t.lower() for t in texts)
-    assert not any("only when you need it" in t for t in texts)
+    assert sum("only when you need it" in t for t in texts) == 1
     cetirizine = body["drugs"][2]
-    assert cetirizine["audio"] == {"morning": None, "noon": None, "night": None}
+    assert set(cetirizine["audio"]) == {"morning", "noon", "night", "as_needed"}
+    assert all(cetirizine["audio"][slot] is None for slot in ("morning", "noon", "night"))
+    assert cetirizine["audio"]["as_needed"].startswith("/audio/")
     assert body["drugs"][1]["audio"]["morning"] is None and body["drugs"][1]["audio"]["night"].startswith("/audio/")
+    assert body["drugs"][1]["audio"]["as_needed"] is None
+
+
+def test_scheduled_medicines_have_null_as_needed_audio(client, spoken):
+    seed()
+    body = client.post("/plan", json=plan_request()).json()
+    scheduled = [drug for drug in body["drugs"] if not drug["as_needed"]]
+    assert scheduled and all(drug["audio"]["as_needed"] is None for drug in scheduled)
 
 
 def test_plan_is_still_made_when_voice_fails(client, monkeypatch):
@@ -198,6 +208,7 @@ def test_plan_is_still_made_when_voice_fails(client, monkeypatch):
     response = client.post("/plan", json=plan_request())
     assert response.status_code == 200
     assert all(v is None for d in response.json()["drugs"] for v in d["audio"].values())
+    assert all("as_needed" in d["audio"] for d in response.json()["drugs"])
 
 
 def test_patient_extraction_can_never_become_a_plan(client, spoken):
@@ -272,6 +283,23 @@ def test_qid_drug_cannot_come_back_under_a_new_flag(client, spoken):
     assert response.status_code == 422 and "QID" in response.json()["detail"]
 
 
+def test_stat_drug_cannot_come_back_under_a_new_flag(client, spoken):
+    extraction_id = store.put_extraction(
+        "pharmacist_upload",
+        [{"sig_text": "STAT x 1", "flags": ["stat"]}],
+        [],
+    )
+    request = plan_request()
+    request["extraction_id"] = extraction_id
+    request["drugs"][0] = {
+        **request["drugs"][0],
+        "sig_text": " stat   X 1 ",
+        "flags": [],
+    }
+    response = client.post("/plan", json=request)
+    assert response.status_code == 422 and "STAT" in response.json()["detail"]
+
+
 def test_a_stored_extraction_can_make_more_than_one_plan(client, spoken):
     seed()
     ids = {client.post("/plan", json=plan_request()).json()["plan_id"] for _ in range(2)}
@@ -299,6 +327,17 @@ def test_corrupt_saved_plan_is_500_with_detail(client, spoken):
     plan_id = client.post("/plan", json=plan_request()).json()["plan_id"]
     (store.DATA_DIR / f"{plan_id}.json").write_text("{not json", encoding="utf-8")
     response = client.get(f"/plan/{plan_id}")
+    assert response.status_code == 500 and set(response.json()) == {"detail"}
+
+
+def test_saved_plan_with_as_needed_audio_on_scheduled_drug_is_500(client, spoken):
+    seed()
+    created = client.post("/plan", json=plan_request()).json()
+    path = store.DATA_DIR / f"{created['plan_id']}.json"
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    saved["drugs"][0]["audio"]["as_needed"] = "/audio/not-applicable.mp3"
+    path.write_text(json.dumps(saved), encoding="utf-8")
+    response = client.get(f"/plan/{created['plan_id']}")
     assert response.status_code == 500 and set(response.json()) == {"detail"}
 
 

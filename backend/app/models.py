@@ -1,4 +1,4 @@
-"""Request and response models for Contract v1 (docs/contract/API_CONTRACT.md, schema.json).
+"""Request and response models for Contract v2 (docs/contract/API_CONTRACT.md, schema.json).
 
 Every model is closed: an unknown field is a 422. Nullable fields are always present.
 """
@@ -213,12 +213,23 @@ class Audio(Closed):
     morning: AudioPath | None = None
     noon: AudioPath | None = None
     night: AudioPath | None = None
+    as_needed: AudioPath | None = None
 
 
 class PlannedDrug(ConfirmedDrug):
     marker_colour: MarkerColour
     marker_shape: MarkerShape
     audio: Audio
+
+    @model_validator(mode="after")
+    def audio_matches_schedule(self) -> "PlannedDrug":
+        for slot in ("morning", "noon", "night"):
+            dose = getattr(self.slots, slot) if self.slots is not None else 0
+            if (self.as_needed or dose == 0) and getattr(self.audio, slot) is not None:
+                raise ValueError(f"{slot} audio is not applicable")
+        if not self.as_needed and self.audio.as_needed is not None:
+            raise ValueError("as_needed audio is not applicable")
+        return self
 
 
 class PlanResponse(Closed):

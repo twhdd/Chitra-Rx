@@ -2,12 +2,12 @@
 
 | Item | Version | File |
 |---|---|---|
-| Contract baseline | **v1.0.0**, frozen 15 Dec 2026 | this folder, `schema.json`, `fixtures/` |
-| SRS | **v0.3 (draft text of 15 Dec 2026) plus amendments A1 to A7**. The SRS body is unchanged; amendments are in the notice at its top | [SRS.md](SRS.md) |
-| API contract | **v1.0.0** | [API_CONTRACT.md](API_CONTRACT.md) |
-| Schema | **v1.0.0**, JSON Schema draft 2020-12 | [../../schema.json](../../schema.json) |
-| Fixtures | **v1.0.0**, synthetic | [../../fixtures/](../../fixtures/README.md) |
-| Validation | run on the freeze commit | [CONTRACT_VALIDATION.md](CONTRACT_VALIDATION.md), [validate_contract.py](validate_contract.py) |
+| Contract baseline | **v2.0.0**, approved 15 Dec 2026; supersedes v1.0.0 | this folder, `schema.json`, `fixtures/` |
+| SRS | **v0.3 (draft text of 15 Dec 2026) plus amendments A1 to A8**. The SRS body is unchanged; amendments are in the notice at its top | [SRS.md](SRS.md) |
+| API contract | **v2.0.0** | [API_CONTRACT.md](API_CONTRACT.md) |
+| Schema | **v2.0.0**, JSON Schema draft 2020-12 | [../../schema.json](../../schema.json) |
+| Fixtures | **v2.0.0**, synthetic | [../../fixtures/](../../fixtures/README.md) |
+| Validation | v2.0.0 schema and fixture checks | [CONTRACT_VALIDATION.md](CONTRACT_VALIDATION.md), [validate_contract.py](validate_contract.py) |
 
 Authority: SRS amendments, then `API_CONTRACT.md`, then `schema.json`, then fixtures.
 
@@ -26,6 +26,7 @@ The project lead approved the following on 15 Dec 2026, in the working session w
 | A5 | `POST /plan` required fields as in API_CONTRACT 3.2 | Looser or stricter sets |
 | A6 | One error shape: `{"detail": string}` | FastAPI's default list shape |
 | A7 | `/plan` also checks `qid` / `stat` against the stored extraction; `GET /plan/{plan_id}` is part of the contract | Trust the client's flags |
+| A8 | Every planned medicine's `audio` has `morning`, `noon`, `night`, and `as_needed` keys. An as-needed medicine has null slot clips and an `as_needed` clip path or `null`; scheduled medicines have `as_needed: null`. Any failed clip generation returns `null` without preventing plan creation. | Keep as-needed medicines without audio |
 
 ## Interpretations that follow from the decisions (not separately approved; confirm or change)
 
@@ -40,6 +41,7 @@ The project lead approved the following on 15 Dec 2026, in the working session w
 | C7 | Id format: 8 to 64 characters from `A-Z a-z 0-9 _ -` (the reference backend issues UUID v4). Audio paths are `/audio/<name>.mp3`. | Fixtures and clients need a testable format. |
 | C8 | Slot values are in steps of 0.5 (SRS says "halves allowed"). Response code for a created plan is 200. 413 and 415 for uploads, with a 10 MiB reference limit. | The SRS gives no codes or increment. |
 | C9 | An unreadable duration marker (punctuation only, e.g. `x ?`) leaves `slots` as read and sets only `days` to `null`, with `drugs[i].days` in `needs_review`. Any unrecognized letter or digit token that affects dosing interpretation still makes `slots` null. | The Amoxicillin fixture (`1-1-1 x ?`) keeps its 1-1-1 schedule; A2 and FR-21 pointed two ways. Approved by the project lead on 15 Dec 2026, unlike C1 to C8. |
+| C10 | `audio.as_needed` is always present in plan responses, including as `null` when not applicable or when clip generation fails. An as-needed medicine has no slot clips. | Approved P4 as-needed audio behavior; the four-key response shape is recorded in A8. |
 
 ## Not frozen
 

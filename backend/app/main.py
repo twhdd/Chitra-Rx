@@ -1,4 +1,4 @@
-"""Chitra Rx API, Contract v1.0.0 (docs/contract/API_CONTRACT.md). No endpoint outside the contract."""
+"""Chitra Rx API, Contract v2.0.0 (docs/contract/API_CONTRACT.md). No endpoint outside the contract."""
 import hashlib
 import json
 import logging
@@ -33,7 +33,7 @@ SLOTS = ("morning", "noon", "night")
 
 voice.AUDIO_DIR.mkdir(parents=True, exist_ok=True)
 # Closed API: no /docs, no /openapi.json, no /health. Any route outside the contract is a 404.
-app = FastAPI(title="Chitra Rx API", version="1.0.0", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="Chitra Rx API", version="2.0.0", docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/audio", StaticFiles(directory=voice.AUDIO_DIR), name="audio")
 
 
@@ -131,11 +131,11 @@ def _refuse_flagged_instructions(request: PlanRequest, stored: store.StoredExtra
 
 
 def _dose_audio(drug: PlannedDrug, language: str) -> Audio:
-    """One clip per slot above 0. As-needed medicines get none. A voice failure leaves null."""
-    if drug.as_needed:
-        return Audio()
+    """Make scheduled-dose clips or one as-needed clip; failures leave audio null."""
     try:
         clips = voice.make_clips(drug.model_dump(mode="json"), language)
+        if drug.as_needed:
+            return Audio(as_needed=clips.get("as_needed"))
         return Audio(**{slot: clips.get(slot) for slot in SLOTS})
     except Exception:
         logger.exception("Voice failed; planning without audio.")

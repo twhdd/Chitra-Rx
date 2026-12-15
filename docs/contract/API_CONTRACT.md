@@ -1,6 +1,6 @@
-# Chitra Rx API contract v1.0.0
+# Chitra Rx API contract v2.0.0
 
-Frozen 15 Dec 2026. Read with [SRS.md](SRS.md) (SRS v0.3 plus amendments A1 to A7) and [../../schema.json](../../schema.json). If this file and the SRS differ, the SRS amendments win, then this file, then `schema.json`, then the fixtures.
+Approved 15 Dec 2026. Read with [SRS.md](SRS.md) (SRS v0.3 plus amendments A1 to A8) and [../../schema.json](../../schema.json). If this file and the SRS differ, the SRS amendments win, then this file, then `schema.json`, then the fixtures.
 
 Backend and frontend build to this file only. **Do not add endpoints, request fields or response fields without a new contract version.**
 
@@ -104,7 +104,7 @@ Every confirmed-medicine field above (the server echoes what it accepted), plus:
 |---|---|---|
 | `marker_colour` | enum | By position, section 2. |
 | `marker_shape` | enum | By position, section 2. |
-| `audio` | object | `{morning, noon, night}`, each an audio path or `null`. Always all three keys. A slot with no dose, an as-needed medicine, or a clip that failed to generate is `null`. |
+| `audio` | object | `{morning, noon, night, as_needed}`. All four keys are always present; each is an audio path or `null`. Slot keys are `null` when the slot has no dose, the medicine is as-needed, or clip generation failed. `as_needed` contains the as-needed clip when generated; otherwise it is `null`, including for scheduled medicines. |
 
 `strength`, `sig_text` and `notes` are always present in a plan (`null` or `""` if unknown); `confidence` is present only if the request had it.
 
@@ -229,7 +229,7 @@ Create a confirmed plan from pharmacist-confirmed medicines. Used by the verify 
 4. A medicine's `sig_text` equals (after trimming, collapsing spaces, ignoring case) the `sig_text` of a stored medicine flagged `qid` or `stat`: 422.
 5. Otherwise the plan is created.
 
-On creation the server assigns `plan_id`, `status: "verified"`, `source: "pharmacist_review"` and the markers; makes one audio clip per slot above 0 for non-as-needed medicines; saves the plan. If voice generation fails, the plan is still created with `null` audio. The same extraction may be used for more than one plan; each call makes a new `plan_id`.
+On creation the server assigns `plan_id`, `status: "verified"`, `source: "pharmacist_review"` and the markers; makes one audio clip per slot above 0 for non-as-needed medicines and one `as_needed` clip for an as-needed medicine; saves the plan. `audio.as_needed` is always present and is `null` when not applicable or when generation fails. If voice generation fails, the plan is still created with `null` audio. The same extraction may be used for more than one plan; each call makes a new `plan_id`.
 
 **Response 200** (`PlanResponse`): `{ "plan_id", "status": "verified", "source": "pharmacist_review", "language", "drugs": [planned medicine] }`.
 
@@ -265,7 +265,10 @@ On creation the server assigns `plan_id`, `status: "verified"`, `source: "pharma
       "name": "Cetirizine", "strength": "10 mg", "form": "tablet", "sig_text": "1 tab SOS",
       "slots": null, "food": "any", "days": null, "as_needed": true, "flags": ["sos"], "notes": "",
       "marker_colour": "blue", "marker_shape": "circle",
-      "audio": { "morning": null, "noon": null, "night": null }
+      "audio": {
+        "morning": null, "noon": null, "night": null,
+        "as_needed": "/audio/ta-cetirizine-as-needed-0a1b2c3d.mp3"
+      }
     }
   ]
 }
@@ -287,7 +290,7 @@ There is no endpoint that lists plans or returns an extraction. Anyone holding a
 
 Static MP3 files (`audio/mpeg`). Paths come only from `audio` fields. Plans and readback clips are generated on the server; cached clips are served in demo mode without internet.
 
-## 6. Not in Contract v1
+## 6. Not in Contract v2
 
 | Item | State |
 |---|---|

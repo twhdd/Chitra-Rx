@@ -1,0 +1,51 @@
+{
+  "plan_id": "demo",
+  "language": "ta",
+  "drugs": [
+    {
+      "name": "Metformin",
+      "strength": "500 mg",
+      "form": "tablet",
+      "sig_text": "1 tab 1-0-1 AC x 1/12",
+      "slots": { "morning": 1, "noon": 0, "night": 1 },
+      "food": "before",
+      "days": 30,
+      "as_needed": false,
+      "flags": [],
+      "notes": "",
+      "marker_colour": "blue",
+      "marker_shape": "circle",
+      "audio": { "morning": null, "noon": null, "night": null }
+    },
+    {
+      "name": "Glimepiride",
+      "strength": "2 mg",
+      "form": "tablet",
+      "sig_text": "1/2 tab OD HS PC x 14d",
+      "slots": { "morning": 0.5, "noon": 0, "night": 0 },
+      "food": "after",
+      "days": 14,
+      "as_needed": false,
+      "flags": [],
+      "notes": "Half tablet",
+      "marker_colour": "orange",
+      "marker_shape": "square",
+      "audio": { "morning": null, "noon": null, "night": null }
+    },
+    {
+      "name": "Paracetamol",
+      "strength": "650 mg",
+      "form": "tablet",
+      "sig_text": "1 tab SOS fever",
+      "slots": { "morning": 1, "noon": 0, "night": 0 },
+      "food": "any",
+      "days": null,
+      "as_needed": true,
+      "flags": ["sos"],
+      "notes": "",
+      "marker_colour": "black",
+      "marker_shape": "triangle",
+      "audio": { "morning": null, "noon": null, "night": null }
+    }
+  ]
+}

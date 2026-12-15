@@ -1,0 +1,44 @@
+{
+  "drugs": [
+    {
+      "name": "Metformin",
+      "strength": "500 mg",
+      "form": "tablet",
+      "sig_text": "1 tab 1-0-1 AC x 1/12",
+      "slots": { "morning": 1, "noon": 0, "night": 1 },
+      "food": "before",
+      "days": 30,
+      "as_needed": false,
+      "flags": [],
+      "notes": "",
+      "confidence": { "name": 0.97, "slots": 0.92, "food": 0.95, "days": 0.91 }
+    },
+    {
+      "name": "Glimepiride",
+      "strength": "2 mg",
+      "form": "tablet",
+      "sig_text": "1/2 tab OD HS PC x 14d",
+      "slots": { "morning": 0.5, "noon": 0, "night": 0 },
+      "food": "after",
+      "days": 14,
+      "as_needed": false,
+      "flags": [],
+      "notes": "Half tablet — confirm dose",
+      "confidence": { "name": 0.94, "slots": 0.71, "food": 0.89, "days": 0.88 }
+    },
+    {
+      "name": "Paracetamol",
+      "strength": "650 mg",
+      "form": "tablet",
+      "sig_text": "1 tab SOS fever",
+      "slots": { "morning": 1, "noon": 0, "night": 0 },
+      "food": "any",
+      "days": null,
+      "as_needed": true,
+      "flags": ["sos"],
+      "notes": "",
+      "confidence": { "name": 0.98, "slots": 0.9, "food": 0.93, "days": 1.0 }
+    }
+  ],
+  "needs_review": ["drugs[1].slots"]
+}

@@ -56,6 +56,13 @@ AS_NEEDED = {
     "ta": "{colour} {shape} ஸ்டிக்கர் ஒட்டிய {box} உள்ள மருந்தை, தேவைப்படும்போது மட்டும் எடுத்துக்கொள்ளுங்கள்.",
     "hi": "{colour} {shape} स्टिकर {box} की दवा सिर्फ़ ज़रूरत पड़ने पर ही लें।",
 }
+# A dose we have no safe sentence for (injection, other, half a capsule or half a drop): name the
+# sticker so the patient knows which medicine, and send them to the pharmacist. No dose is spoken.
+UNSUPPORTED = {
+    "en": "For the medicine with the {colour} {shape} sticker, please ask the pharmacist how to take it.",
+    "ta": "{colour} {shape} ஸ்டிக்கர் ஒட்டிய மருந்தை எப்படி எடுப்பது என்று மருந்தாளரிடம் கேளுங்கள்.",
+    "hi": "{colour} {shape} स्टिकर वाली दवा कैसे लेनी है, यह फ़ार्मासिस्ट से पूछिए।",
+}
 # (packet, bottle) as written in the dose sentence and in the as-needed sentence
 BOX = {"en": ("packet", "bottle"), "ta": ("பாக்கெட்டிலிருந்து", "பாட்டிலிலிருந்து"), "hi": ("वाले पैकेट", "वाली बोतल")}
 BOX_AS_NEEDED = {"en": ("packet", "bottle"), "ta": ("பாக்கெட்டில்", "பாட்டிலில்"), "hi": ("वाले पैकेट", "वाली बोतल")}
@@ -114,7 +121,7 @@ READBACK = {
         "food_unclear": "It could not read the food clearly.",
         "days": "It read a course of {days} {unit}.",
         "days_unclear": "It could not read the number of days clearly.",
-        "end": "Please show the paper to a pharmacist.",
+        "end": "Please consult a qualified pharmacist before taking any medicine. Show this paper to the pharmacist.",
     },
     "ta": {
         "open": "இதைத்தான் கணினி படித்தது. மருந்தாளர் இன்னும் சரிபார்க்கவில்லை.",
@@ -129,7 +136,7 @@ READBACK = {
         "food_unclear": "சாப்பாட்டு நேரத்தைக் கணினியால் தெளிவாகப் படிக்க முடியவில்லை.",
         "days": "கணினி படித்தது: {days} {unit} கொண்ட சிகிச்சை.",
         "days_unclear": "எத்தனை நாட்கள் என்று கணினியால் தெளிவாகப் படிக்க முடியவில்லை.",
-        "end": "தயவுசெய்து இந்தத் தாளை மருந்தாளரிடம் காட்டுங்கள்.",
+        "end": "எந்த மருந்தையும் சாப்பிடுவதற்கு முன் தகுதியான மருந்தாளரிடம் கேளுங்கள். இந்தத் தாளை மருந்தாளரிடம் காட்டுங்கள்.",
     },
     "hi": {
         "open": "कंप्यूटर ने यह पढ़ा है। फ़ार्मासिस्ट ने इसे अभी जाँचा नहीं है।",
@@ -144,7 +151,7 @@ READBACK = {
         "food_unclear": "कंप्यूटर खाने का समय साफ़ नहीं पढ़ सका।",
         "days": "कंप्यूटर ने पढ़ा: {days} {unit} का कोर्स।",
         "days_unclear": "कंप्यूटर दिनों की संख्या साफ़ नहीं पढ़ सका।",
-        "end": "कृपया यह पर्चा फ़ार्मासिस्ट को दिखाइए।",
+        "end": "कोई भी दवा खाने से पहले कृपया योग्य फ़ार्मासिस्ट से पूछिए। यह पर्चा फ़ार्मासिस्ट को दिखाइए।",
     },
 }
 # Spoken numbers for the medicine number and for course lengths. Anything else is "unclear".
@@ -202,15 +209,21 @@ def _clip(text: str, language: str) -> str | None:
 def make_clips(drug: dict, language: str, example: bool = False) -> dict:
     """Dose clips for a verified plan, including as_needed for an as-needed medicine.
 
-    A dose we have no sentence for gets the fixed "ask the pharmacist" clip, not silence.
+    A dose we have no sentence for gets a clip that names the sticker and sends the patient to the
+    pharmacist (the generic "ask the pharmacist" clip only when there is no marker). Never silence.
     example=True puts "This is an example." in front of every dose sentence (sample plan).
     """
     clips = dict.fromkeys(SLOTS)
     fallback_text = PROMPTS["ask_pharmacist"][language]
     prefix = PROMPTS["example"][language] + " " if example else ""
 
+    words = WORDS[language]
+    colour = words["colour"].get(drug.get("marker_colour"))
+    shape = words["shape"].get(drug.get("marker_shape"))
+    marker_fallback = UNSUPPORTED[language].format(colour=colour, shape=shape) if colour and shape else fallback_text
+
     def speak(slot_key, text):
-        clips[slot_key] = _clip(prefix + text, language) if text else _clip(fallback_text, language)
+        clips[slot_key] = _clip(prefix + text, language) if text else _clip(marker_fallback, language)
 
     if drug.get("as_needed"):
         speak("as_needed", sentence(drug, None, language))

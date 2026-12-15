@@ -18,6 +18,8 @@ LOW_CONFIDENCE = 0.8
 FLAG_ORDER = ("qid", "sos", "stat")
 FIELD_ORDER = ("name", "form", "slots", "food", "days")
 SLOT_NAMES = ("morning", "noon", "night")
+UNSPOKEN_FORMS = {"injection", "other"}
+WHOLE_ONLY_FORMS = {"capsule", "drops"}
 
 
 def _model_prediction(sig_text: str | None) -> dict | None:
@@ -100,6 +102,11 @@ def _review_drug(raw: dict, index: int) -> tuple[dict, set[str]]:
         review.add("slots")
     if "stat" in flags:
         review.add("days")
+    # No spoken dose exists for these, so the pharmacist must look at them before confirming (BE-03).
+    if drug["form"] in UNSPOKEN_FORMS:
+        review.add("form")
+    if slots and drug["form"] in WHOLE_ONLY_FORMS and any(v != int(v) for v in slots.values()):
+        review.add("slots")
 
     # second opinions: a difference is flagged, and the table's value stays
     opinion = _gemini_slots(raw.get("slots"))

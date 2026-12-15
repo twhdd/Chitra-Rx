@@ -111,7 +111,7 @@ def test_unspoken_dose_gets_the_ask_pharmacist_clip(fake_audio):
     drug = {**DRUG, "form": "injection", "marker_colour": "blue", "marker_shape": "circle"}
     clips = voice.make_clips(drug, "en")
     assert clips["morning"] and clips["night"] and clips["noon"] is None
-    assert fake_audio[0][0] == voice.PROMPTS["ask_pharmacist"]["en"]
+    assert fake_audio[0][0] == "For the medicine with the blue circle sticker, please ask the pharmacist how to take it."
 
 
 def test_example_prefix_only_when_asked(fake_audio):
@@ -131,11 +131,11 @@ def test_as_needed_gets_a_clip_naming_the_sticker(fake_audio):
     assert fake_audio[0][0] == "Take the medicine from the packet with the orange star sticker only when you need it."
 
 
-def test_as_needed_without_wording_gets_ask_pharmacist(fake_audio):
+def test_as_needed_without_wording_names_the_sticker_and_asks_the_pharmacist(fake_audio):
     drug = {**DRUG, "form": "injection", "slots": None, "as_needed": True, "flags": ["sos"],
             "marker_colour": "orange", "marker_shape": "star"}
     assert voice.make_clips(drug, "en")["as_needed"]
-    assert fake_audio[0][0] == voice.PROMPTS["ask_pharmacist"]["en"]
+    assert fake_audio[0][0] == "For the medicine with the orange star sticker, please ask the pharmacist how to take it."
 
 
 def test_scheduled_drugs_have_only_the_three_slot_keys(fake_audio):

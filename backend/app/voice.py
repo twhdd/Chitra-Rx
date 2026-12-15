@@ -200,7 +200,7 @@ def _clip(text: str, language: str) -> str | None:
 
 
 def make_clips(drug: dict, language: str, example: bool = False) -> dict:
-    """Dose clips for a verified plan.
+    """Dose clips for a verified plan. Keys: morning, noon, night, plus as_needed for an as-needed medicine.
 
     A dose we have no sentence for gets the fixed "ask the pharmacist" clip, not silence.
     example=True puts "This is an example." in front of every dose sentence (sample plan).
@@ -213,6 +213,8 @@ def make_clips(drug: dict, language: str, example: bool = False) -> dict:
         clips[slot_key] = _clip(prefix + text, language) if text else _clip(fallback_text, language)
 
     if drug.get("as_needed"):
+        # Needs the contract change: audio gets an optional "as_needed" clip.
+        # Person 3 must allow that key BEFORE this version is merged.
         speak("as_needed", sentence(drug, None, language))
         return clips
     for slot in SLOTS:

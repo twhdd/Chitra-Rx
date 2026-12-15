@@ -141,3 +141,29 @@ def test_warning_wording_is_exact():
         "This prescription has been interpreted using AI and has not been verified by a pharmacist. "
         "Please cross-check all medication names, strengths and instructions with a qualified pharmacist "
         "before following this schedule.")
+
+
+def test_as_needed_gets_a_clip_naming_the_sticker(fake_audio):
+    drug = {**DRUG, "slots": None, "as_needed": True, "flags": ["sos"],
+            "marker_colour": "orange", "marker_shape": "star"}
+    clips = voice.make_clips(drug, "en")
+    assert clips["morning"] is None and clips["noon"] is None and clips["night"] is None
+    assert clips["as_needed"]
+    assert fake_audio[0][0] == "Take the medicine from the packet with the orange star sticker only when you need it."
+
+
+def test_as_needed_without_wording_gets_ask_pharmacist(fake_audio):
+    drug = {**DRUG, "form": "injection", "slots": None, "as_needed": True, "flags": ["sos"],
+            "marker_colour": "orange", "marker_shape": "star"}
+    assert voice.make_clips(drug, "en")["as_needed"]
+    assert fake_audio[0][0] == voice.PROMPTS["ask_pharmacist"]["en"]
+
+
+def test_scheduled_drugs_have_only_the_three_slot_keys(fake_audio):
+    drug = {**DRUG, "marker_colour": "blue", "marker_shape": "circle"}
+    assert set(voice.make_clips(drug, "en")) == {"morning", "noon", "night"}
+
+
+def test_readback_copes_with_null_slots():
+    text = voice.readback_text(extraction({**DRUG, "slots": None, "as_needed": True, "flags": ["sos"]}), "en")
+    assert "could not read the times" in text

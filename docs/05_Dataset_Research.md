@@ -21,7 +21,7 @@ Researched 6 Dec 2026. **Licences and access were read from the pages cited; any
 | Gemini vision | Read handwriting/print to text | Prescription images | **Test only** (no training) |
 | Adaption model | Messy sig/line text → schema JSON | Text lines + labels | **Train** (synthetic) |
 | Shorthand table | Deterministic rules | Hand-built | Unit-tested |
-| Voice | Sentence templates | Hand-built | Reviewed by speaker |
+| Voice | Dose, readback and prompt templates, safety warning | Hand-built | Reviewed by speaker |
 | Plan comprehension | Icon clarity | People | User test |
 
 ---
@@ -107,7 +107,8 @@ Optional: have an LLM paraphrase generated lines to add variety. Adaption's own 
 | **Test (hand-written)** | 15 to 20 lines | **Written by hand, never seen by the generator** |
 
 ### 4.3 Test images for the whole pipeline (not for training)
-- 5 to 10 team-made prescriptions (printed and handwritten).
+- 5 to 10 team-made prescriptions (printed and handwritten). At least two are for Patient Mode, with medicines different from the predefined sample plan, so the two are visibly unrelated.
+- The same images serve both modes, because extraction is shared.
 - The 100-record MIRAGE sample, if the download link works.
 - A few pages from the 600-image bilingual dataset (note the language mismatch).
 - Word crops from the BD datasets to spot-check medicine-name reading.

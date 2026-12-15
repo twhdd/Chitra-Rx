@@ -38,16 +38,28 @@ Build for: patients who can't read, caregivers, pharmacists.
 ### In one line
 A photo-to-pictogram medication coach that helps patients who can't read take the right medicine at the right time, with zero text.
 
+> **Updated 15 Dec 2026:** the app now has two modes, Pharmacist and Patient. The Round 1 deck describes the pharmacist journey only and has not been changed.
+
 ### How it works
-1. Pharmacist or caregiver snaps a photo of the prescription.
+The app opens with a choice: **Pharmacist** or **Patient**.
+
+**Pharmacist Mode**
+1. Pharmacist snaps a photo of the prescription.
 2. Gemini reads drug, dose, timing, food relation and days.
 3. Pharmacist confirms the extracted items (safety check).
 4. The app builds a wordless plan: sun / noon / moon blocks, pill-count dots, meal icons, a unique colour and shape sticker per medicine.
 5. Tap a block to hear it in the patient's language; sounds remind at dose time.
 
+**Patient Mode** (voice first, no reading)
+1. The patient picks a language by ear and is talked through taking the photo.
+2. The same pipeline reads it. The app says what it read, and that no pharmacist has checked it.
+3. A spoken warning tells them to check with a pharmacist.
+4. In the prototype, a separate prepared sample plan then shows what a checked plan looks and sounds like. It is not made from their photo.
+
 ### What makes it different?
 - Wordless by design, not translated text.
-- Human check before the patient sees a plan.
+- A plan is made from a prescription only after a human check.
+- A patient who can't read can hear what the app read, and hear that it is unchecked.
 - Voice and sounds in the patient's language.
 - Works from a photo of any prescription, no hospital integration.
 
@@ -84,13 +96,14 @@ Use Adaption credits ($1,250 per participant) to fine-tune a small model that tu
 
 ## 05 · Architecture
 
-Photo in, wordless plan out. The schedule comes from the shorthand table; the model cross-checks it. The pharmacist verifies before the patient sees anything.
+Two journeys, one backend pipeline, one safety boundary. The schedule comes from the shorthand table; the model cross-checks it. An uploaded prescription becomes a plan only after the pharmacist verifies it.
 
 ```
-Pharmacist app      Gemini vision        Adaption model        Patient plan
-(Rx photo)    -->   (reads Rx)    -->    (second opinion) -->  (icons + voice)
-                                         Shorthand table
-                                         (sets schedule)
+Pharmacist photo --\                                            /--> Pharmacist verifies --> Wordless plan
+                    >--> Gemini --> Shorthand table + model --<
+Patient photo -----/                (result is unverified)      \--> Spoken readback + warning (stops here)
+
+Prepared verified sample --> Wordless plan (Patient Mode demo only)
 ```
 
 Plans are stored in Firebase. Voice clips are cached per language for offline playback.
@@ -119,14 +132,17 @@ Plans are stored in Firebase. Voice clips are cached per language for offline pl
 
 **ElevenLabs**
 - Speaks each dose block in the patient's language when tapped.
+- Speaks the Patient Mode prompts, readback and safety warning.
 - Voice clips are cached so plans work offline.
 
 ---
 
 ## Extra: safety and user journey
-- **Journey:** doctor writes Rx, pharmacist snaps a photo, confirms the items, patient gets a wordless plan, hears it in their language, gets reminders; caregiver sees missed doses (prototype in the demo).
+- **Pharmacist journey:** doctor writes Rx, pharmacist snaps a photo, confirms the items, patient gets a wordless plan, hears it in their language, gets reminders; caregiver sees missed doses (prototype in the demo).
+- **Patient journey:** patient picks a language, photographs the Rx with voice help, hears what was read and that it is unchecked, then tries the sample plan.
 - **Never guess:** low-confidence or ambiguous fields force a human check.
 - **Aid, not advice:** no diagnosis and no dose changes; the doctor's prescription is the source of truth.
+- **Prototype limits:** pharmacist verification is simulated, with no login.
 - **Privacy:** training uses synthetic data only; no real patient records.
 
 ---

@@ -9,6 +9,16 @@ Read [00_start_here.md](00_start_here.md) first.
 
 The app works without your model. If it is not ready, say so on the slide and help test.
 
+## Your model in the two-mode app
+
+Your work is mostly unchanged. The model sits in the shared pipeline, so it cross-checks both Pharmacist Mode and Patient Mode readings.
+
+- It is a second opinion only. A disagreement adds a flag; in Patient Mode that flagged value is then not spoken.
+- It does **not** verify anything, decide whether a reading is safe to follow, or get around the pharmacist. Its output never goes to a plan on its own.
+- If it is off, the shorthand table pipeline still works in both modes.
+
+**Format mismatch to fix first:** the files now in `dataset/` use flat `morning`/`noon`/`night`, `meal: before_food/after_food/anytime` and `needs_review`, unlike the contract and the two columns described below. They also accept `OD` and `1-0-1/2` without review. Decide the format with Person 4 at 0:00, and make `model_predict()` return the contract's `slots`, `food`, `days` and `form`.
+
 ## Learn tonight (about 2 hours)
 
 - [Adaption documentation](https://docs.adaptionlabs.ai/), starting with the [AutoScientist quickstart](https://docs.adaptionlabs.ai/autoscientist-quickstart).
@@ -95,17 +105,21 @@ def model_predict(sig_text: str) -> dict | None:
 - [ ] Comprehension results from Person 2 (say how many people).
 - [ ] No-text test result from Person 1.
 - [ ] One results slide in the deck. Mark anything not measured as "target".
+- [ ] One slide with the two journeys, one pipeline and the safety boundary (copy the diagram from the start guide). The Round 1 deck shows the pharmacist journey only.
+- [ ] Get the boundary test results from Person 3 and the patient-flow test result from Person 1.
 
 ### 7. Pitch (6:30 to 7:30)
 
 - [ ] Run two timed rehearsals of the 3-minute demo.
 - [ ] Prepare one-line answers: Why is a table in charge? What if Gemini misreads? What did you train, and on what data? Is this medical advice?
+- [ ] And for Patient Mode: *Why not show the patient their own plan?* Because nobody has checked it. *Where did this sample plan come from?* It is predefined, not from the photo. *Is the pharmacist check real?* It is simulated; there is no login.
 
 ## Done when
 
 - [ ] Numbers for the hand-written set are written down, good or bad.
 - [ ] No number on a slide is one you did not measure.
 - [ ] The app behaves the same when `model_predict` returns `None`.
+- [ ] No slide or answer claims the model verifies prescriptions, or that the sample came from the uploaded photo.
 
 ## If you get stuck
 

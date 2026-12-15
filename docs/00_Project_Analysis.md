@@ -3,6 +3,8 @@
 **Date:** 6 Dec 2026
 **Scope:** Read-only review of `docs/01` to `docs/05`. No code or docs were changed to produce this file.
 
+> **Updated 15 Dec 2026** for the two-mode workflow. Section 1 and section 9 describe the current design. Sections 2 to 8 are the 6 to 10 Dec analysis, kept as history; where they differ, the SRS and team guides win.
+
 ---
 
 ## 1. What the project is
@@ -11,19 +13,20 @@
 
 **The problem:** about 1 in 5 Indians aged 7+ cannot read (PLFS 2023-24, 80.9% literacy). Patients who cannot read leave with a prescription they cannot follow, so they guess doses, mix up medicines or stop treatment. Even literate patients find shorthand (1-0-1, BD, AC) hard to decode.
 
-**The flow:**
-1. A pharmacist or caregiver photographs the prescription.
+**The flow** (two modes, chosen on the first screen; steps 1 to 3 are shared):
+1. A photo of the prescription is taken in **Pharmacist Mode** or **Patient Mode**.
 2. **Gemini vision** extracts drug, strength, form, timing, food relation, days and per-field confidence.
-3. **Normalise:** a deterministic shorthand table is the source of truth. An **Adaption fine-tuned model** is a second opinion. If they disagree, the item is flagged.
-4. The **pharmacist verifies** each row. Nothing reaches the patient before this step.
-5. The app renders a **wordless plan**: sun / noon / moon columns, dots for counts, a colour plus a unique pill shape per drug, and meal icons.
-6. The patient taps a block to hear it in their language (**ElevenLabs** voice, cached). Sounds remind them at dose time. An optional caregiver view shows missed doses.
+3. **Normalise:** a deterministic shorthand table is the source of truth. An **Adaption fine-tuned model** is a second opinion. If they disagree, the item is flagged. The result is **unverified**.
+4. Pharmacist Mode: the **pharmacist verifies** each row. No plan is made from the prescription before this step.
+5. Patient Mode: the app reads the unverified result aloud, plays a safety warning, and never makes a plan from it. A **separate predefined verified sample plan** demonstrates the patient experience.
+6. The app renders a **wordless plan** (verified plan or sample): sun / noon / moon columns, dots for counts, a colour plus a unique pill shape per drug, and meal icons.
+7. The patient taps a block to hear it in their language (**ElevenLabs** voice, cached). Sounds remind them at dose time. An optional caregiver view shows missed doses.
 
 **Hard rules that never bend:**
-- The patient view has zero visible text, numerals or labelled buttons.
+- The patient plan view has zero visible text, numerals or labelled buttons.
 - Never guess a dose. Ambiguous or low-confidence fields go to `needs_review`.
-- The schedule comes from the table plus the model, never the model alone.
-- No plan reaches the patient before pharmacist confirmation.
+- The schedule comes from the table; the model only cross-checks it.
+- No plan is made from an uploaded prescription before pharmacist confirmation. An unverified reading never becomes an actionable plan.
 
 **Stack:** React PWA (Vite) with SVG pictograms, FastAPI backend, Gemini vision, Adaption fine-tuned small model, Firebase storage, Render/Vercel hosting, ElevenLabs voice, Web Audio cues.
 
@@ -45,7 +48,7 @@
 
 ## 3. What is strong
 
-- **Safety design is consistent across all five docs.** The rules are never guess, human confirms first, the table comes before the model, and the pipeline degrades gracefully if Adaption or Gemini fails.
+- **Safety design is consistent across all five docs** (as of 6 Dec). The rules are never guess, human confirms first, the table comes before the model, and the pipeline degrades gracefully if Adaption or Gemini fails.
 - **Honest metrics.** Impact figures (< 30 s, ₹0) are labelled as targets. Doc 05 and doc 03 both warn about inflated metrics from synthetic data, and the plan keeps a separate hand-written test set.
 - **Testable no-text rule.** Doc 03 gives a Playwright check, and doc 02 requires it to run before any patient-view commit.
 - **Colour-blind design.** Every drug gets a colour and a unique pill shape (NFR-21 at priority M).
@@ -196,3 +199,21 @@ Tick items off as they are done. Dates assume the build starts on 15 Dec. Owners
 - [ ] By 3:00: happy path works from a fixture. If not, drop optional parts.
 - [ ] By 6:30: no-text test green, eval numbers collected.
 - [ ] 7:30 to 8:00: buffer only. No new features.
+
+---
+
+## 9. Two-mode update (15 Dec 2026)
+
+**What changed:** a role screen; a voice-first Patient Mode; `status` and `source` on extractions and plans; a server guard on `/plan`; a predefined verified sample plan.
+
+**Earlier items this affects:** item 8 (language choice without reading) is now FR-82. NFR-50 (item 10) is now priority M. OD (item 1) is now "confirm" everywhere.
+
+**New or still open** (not verified by anyone):
+
+| Item | Why it matters |
+|---|---|
+| `dataset/shorthand.py` and the generator use a different medicine format from the contract, and do not flag OD or half doses | Model output will not match the table's; false flags or missed flags |
+| A tapped clip in the sample plan sounds like a real instruction | A patient could follow it; consider an "example" prefix on each sample clip |
+| New Tamil and Hindi sentences (prompts, warning, readback) need a fluent reviewer on build day | Patient Mode cannot be demonstrated honestly without them |
+| Pharmacist verification is simulated | Say so to judges; `/plan` has no login |
+| Patient Mode adds work to an 8-hour plan | Follow the cut order in plan section 6 |

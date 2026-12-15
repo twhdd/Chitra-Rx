@@ -1,10 +1,10 @@
 # Chitra Rx
 
-A photo-to-pictogram medication coach for patients who can't read. A photo of a prescription becomes a medicine plan made of pictures, colours and voice, with no text on the patient's screen.
+A photo-to-pictogram medication coach for patients who can't read. A photo of a prescription, once a pharmacist has checked it, becomes a medicine plan made of pictures, colours and voice, with no text on the patient's plan screen.
 
 Built for **Unscripted 2026**, the HealthTech Buildathon at VIT Chennai, Track 02: *Care for Patients Who Can't Read*.
 
-> **Status:** planning stage. The documents are in this repo; the app is not built yet.
+> **Status:** early build (15 Dec). The documents describe what is planned; most of the app is not built yet. See [the team guide](docs/plans/00_start_here.md#what-exists-today).
 
 ## The problem
 
@@ -12,23 +12,31 @@ About 1 in 5 people in India aged 7 and above can't read (PLFS 2023-24). Many le
 
 ## How it works
 
-1. A pharmacist or caregiver photographs the prescription.
-2. Gemini reads the drug, dose, timing, food relation and number of days.
-3. A shorthand table sets the schedule, and a small fine-tuned model cross-checks it.
-4. The pharmacist confirms the items. The patient sees nothing before this.
-5. The app builds a wordless plan: morning, noon and night blocks, pill-count dots, meal icons, and a unique colour and shape for each medicine.
-6. The patient taps a block to hear it in Hindi or Tamil.
+The app starts with a choice of **Pharmacist Mode** or **Patient Mode**. Both use the same backend: Gemini reads the photo, a shorthand table sets the schedule, and a small fine-tuned model cross-checks it. The result is always unverified.
+
+**Pharmacist Mode**
+1. The pharmacist photographs the prescription and checks the items.
+2. After confirmation, the app builds a wordless plan: morning, noon and night blocks, pill-count dots, meal icons, and a unique colour and shape for each medicine.
+3. The patient taps a block to hear it in Tamil or Hindi.
+
+**Patient Mode** (voice first)
+1. The patient picks a language by ear and photographs the prescription with spoken help.
+2. The app says what it read and warns that no pharmacist has checked it.
+3. In the prototype, a separate prepared sample plan then demonstrates the experience.
 
 ```text
-Prescription photo -> Gemini vision -> Shorthand table -> Pharmacist check -> Patient plan
-                                       + model check                         (icons + voice)
+Photo -> Gemini vision -> Shorthand table + model check -> UNVERIFIED
+  Pharmacist Mode: -> Pharmacist check -> Patient plan (icons + voice)
+  Patient Mode:    -> Spoken readback + warning   (never becomes a plan)
+  Prepared verified sample -> Patient plan (Patient Mode demo)
 ```
 
 ## Safety rules
 
 - **No text** on the patient view: no words, numerals or labelled buttons.
 - **Never guess a dose.** Unclear fields are sent to a person to review.
-- **The pharmacist confirms** every plan before the patient sees it.
+- **The pharmacist confirms** a prescription before it can become a plan. An unverified reading never becomes one.
+- **Prototype limit:** verification is simulated; there is no pharmacist login.
 - **An aid, not medical advice.** No diagnosis and no dose changes.
 - **No real patient data.** Training and testing use synthetic data only.
 
@@ -60,7 +68,8 @@ These are goals, not measured results.
 | [Implementation plan](docs/02_Implementation_Plan.md) | Architecture, data format and timeline |
 | [Requirements (SRS)](docs/04_SRS_Chitra_Rx.md) | Functional and safety requirements |
 | [Dataset research](docs/05_Dataset_Research.md) | Datasets and licences |
-| [Flow diagram](docs/chitra_rx_flow.html) | One-page view of pharmacist, app and patient |
+| [Flow diagram](docs/chitra_rx_flow.html) | One-page view of both modes and the safety boundary |
+| [Team guides](docs/plans/00_start_here.md) | Contract, API and each person's steps |
 
 ## Team internshippls
 

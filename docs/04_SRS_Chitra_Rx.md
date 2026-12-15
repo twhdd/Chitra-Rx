@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Document** | SRS v0.1 (draft), structured after ISO/IEC/IEEE 29148 |
+| **Document** | SRS v0.2 (draft), structured after ISO/IEC/IEEE 29148. v0.2 (15 Dec 2026) adds the two-mode workflow |
 | **Project** | Chitra Rx, a wordless medication plan for patients who can't read |
 | **Event** | Unscripted 2026 HealthTech Buildathon, Track 02, VIT Chennai, 15 Dec 2026 |
 | **Team / lead** | internshippls / Mohammed Tawheed (24BDS1201) |
@@ -21,9 +21,11 @@ This document specifies what Chitra Rx must do, the limits it works within, and 
 ### 1.2 Scope
 Chitra Rx converts a photo of a doctor's prescription into a **medication plan the patient can follow with no reading**. The patient plan uses pictures, colours, sounds and voice in the patient's own language, and contains **no text at all** (Track 02 requirement).
 
-**In scope:** prescription photo capture, extraction, normalisation of dosing shorthand, pharmacist verification, wordless plan rendering, spoken instructions, dose reminders.
+**In scope:** choosing a mode (Pharmacist or Patient), prescription photo capture, extraction, normalisation of dosing shorthand, pharmacist verification, spoken readback of an unverified extraction, a predefined verified sample plan for Patient Mode, wordless plan rendering, spoken instructions, dose reminders.
 
-**Out of scope:** diagnosis, dose recommendation or change, drug-interaction checking, ordering or dispensing medicine, integration with hospital systems, regulatory approval as a medical device, support for languages beyond the demo language(s), four-times-daily (QID) dosing. A QID drug is flagged `needs_review`, is never shown as a three-dose plan, and is explained by the pharmacist in person; the pharmacist is told it is missing from the picture plan.
+**Two modes, one pipeline, one safety boundary.** Pharmacist Mode and Patient Mode are two journeys in one web app. Both use the same backend extraction and normalisation. Only information a pharmacist has confirmed (or the predefined verified sample plan) may become a medication plan. A prescription uploaded in Patient Mode stays unverified.
+
+**Out of scope:** real pharmacist authentication, remote pharmacist verification, user accounts and roles, prescription history, diagnosis, dose recommendation or change, drug-interaction checking, ordering or dispensing medicine, integration with hospital systems, regulatory approval as a medical device, support for languages beyond the demo language(s), four-times-daily (QID) dosing. A QID drug is flagged `needs_review`, is never shown as a three-dose plan, and is explained by the pharmacist in person; the pharmacist is told it is missing from the picture plan.
 
 ### 1.3 Definitions
 | Term | Meaning |
@@ -34,7 +36,15 @@ Chitra Rx converts a photo of a doctor's prescription into a **medication plan t
 | OD / BD / TDS / QID / HS / SOS | Once / twice / thrice / four times daily; at bedtime; as needed |
 | AC / PC | Before / after food |
 | Plan | The patient-facing visual schedule |
-| Verify screen | The text screen where the pharmacist or caregiver confirms extracted data |
+| Verify screen | The text screen where the pharmacist confirms extracted data (Pharmacist Mode) |
+| Pharmacist Mode | The journey in which a pharmacist (or a caregiver acting with one) photographs, checks and confirms a prescription |
+| Patient Mode | The voice-first journey for a patient who cannot read: language, photo, readback, warning, sample plan |
+| Unverified extraction | What the backend read from an uploaded photo. Not confirmed by a pharmacist. Never a medication plan |
+| Verified plan | A plan made from data confirmed on the verify screen (`status: "verified"`). In the prototype this confirmation is simulated, with no login |
+| Verified sample plan | A predefined, hand-checked sample plan (`status: "verified_demo"`), not made from any uploaded photo |
+| Extraction readback | Audio that says what the system read, framed as unchecked |
+| Medication instruction audio | Audio that tells the patient what to take. Made only for verified plans and the sample plan |
+| Spoken prompt | Fixed audio that guides the patient through the app |
 | PWA | Progressive Web App, a web app that installs and works like a phone app |
 | TTS | Text-to-speech |
 | Adaption model | The small language model fine-tuned on the Adaption platform |
@@ -54,27 +64,45 @@ Section 2 describes the product and users, section 3 lists requirements, section
 A standalone web application (PWA) with a small backend. It depends on external services: Gemini API (vision), ElevenLabs (voice), Adaption (model training and hosting) and Firebase (storage).
 
 ```
-Pharmacist/caregiver device           Backend (FastAPI)                External services
-[Capture] [Verify] ----------------->  /extract  ------------------>  Gemini vision
-                                       /normalise ----------------->  Adaption model
-[Patient plan] <---------------------  /plan, /voice ------------->    ElevenLabs
-                                       Storage ------------------->    Firebase
+                          [Role selection]
+                   Pharmacist |          | Patient
+                              v          v
+              [Capture]            [Language + voice-guided capture]
+                   \                    /
+                    v                  v
+  Backend:  POST /extract  (shared: Gemini vision -> shorthand table -> optional Adaption check)
+                    |                  |
+            status: unverified   status: unverified
+                    |                  |
+                    v                  v
+        [Verify: pharmacist]     POST /readback -> spoken readback -> spoken warning
+                    |                  |
+                    v                  X  never reaches POST /plan
+              POST /plan               |
+            status: verified           v
+                    |          GET /demo/verified-plan  (predefined sample, status: verified_demo)
+                    v                  |
+                    +---> [Wordless plan + medication instruction audio + chimes]
+
+  External: Gemini (vision), ElevenLabs (voice), Adaption (model), Firebase or JSON files (storage)
 ```
 
 ### 2.2 Product functions (summary)
-1. Capture a prescription photo.
-2. Extract medicines, strengths, forms, dose pattern, food relation and duration.
-3. Normalise shorthand into a fixed schema using a deterministic table plus a model.
-4. Let a human verify and correct before anything reaches the patient.
-5. Render a wordless, colour- and shape-coded plan.
-6. Speak each dose in the patient's language and remind at dose times.
-7. (Optional) Show a caregiver view of taken and missed doses.
+1. Let the user choose Pharmacist Mode or Patient Mode.
+2. Capture a prescription photo (both modes).
+3. Extract medicines, strengths, forms, dose pattern, food relation and duration (shared).
+4. Normalise shorthand into a fixed schema using a deterministic table plus a model (shared).
+5. Pharmacist Mode: let a pharmacist verify and correct before any plan is made from the prescription.
+6. Patient Mode: read the unverified extraction aloud, warn the patient, then show a separate predefined verified sample plan.
+7. Render a wordless, colour- and shape-coded plan (verified plans and the sample only).
+8. Speak each dose in the patient's language and remind at dose times.
+9. (Optional) Show a caregiver view of taken and missed doses.
 
 ### 2.3 User classes
 
 | User | Needs | Technical skill | Text allowed |
 |---|---|---|---|
-| **Patient** (primary) | Know what to take, when, how much, with or without food | Low; cannot read | **None** |
+| **Patient** (primary) | Know what to take, when, how much, with or without food; in Patient Mode, hear what was read and be told it is unchecked | Low; cannot read | **None** on the plan view. Patient Mode screens must work with no reading |
 | **Pharmacist / caregiver** (operator) | Create and confirm a plan quickly and safely | Moderate | Yes |
 | **Judge / reviewer** (event only) | See a working, safe demo | n/a | Yes |
 
@@ -92,7 +120,7 @@ Pharmacist/caregiver device           Backend (FastAPI)                External 
 
 ### 2.6 Assumptions and dependencies
 - A1: Prescriptions are photographed in reasonable light and mostly in English with Indian dosing shorthand.
-- A2: A pharmacist or caregiver is available to confirm the extraction.
+- A2: In Pharmacist Mode, a pharmacist is available to confirm the extraction. In Patient Mode no one is, so no plan is made from the patient's photo.
 - A3: Gemini and ElevenLabs are reachable at the venue, or a cached demo mode is used.
 - A4: ElevenLabs supports the chosen demo language. **TBD, verify.**
 - A5: Adaption can fine-tune a small model for the text-to-JSON task. **TBD, verify base models.**
@@ -109,7 +137,7 @@ The system is an **aid, not medical advice**. The doctor's prescription is the s
 #### 3.1.1 Capture
 | ID | Requirement | Pri | Acceptance criterion |
 |---|---|---|---|
-| FR-01 | The system shall let the operator capture a photo with the device camera or choose an image file. | M | Photo preview appears within 2 s of capture. |
+| FR-01 | The system shall let the user (either mode) capture a photo with the device camera or choose an image file. | M | Photo preview appears within 2 s of capture. |
 | FR-02 | The system shall downscale images before upload (long edge about 1600 px) and reject non-image files. | S | Uploaded payload under 2 MB for a typical photo. |
 | FR-03 | The system should warn the operator if the image appears blurred or too dark. | C | Warning shown for 3 deliberately bad test photos. |
 
@@ -125,7 +153,7 @@ The system is an **aid, not medical advice**. The doctor's prescription is the s
 | ID | Requirement | Pri | Acceptance criterion |
 |---|---|---|---|
 | FR-20 | The system shall convert dosing shorthand to slots using a deterministic lookup table (Appendix B). | M | 100% pass on the unit-test suite for the table. |
-| FR-21 | The system shall mark `needs_review` for any unknown token, any count above 4 in a slot, any QID, SOS/PRN, Stat, fractional dose, missing or unrecognised duration, or conflict between sources. | M | Each listed case appears in `needs_review` in tests. |
+| FR-21 | The system shall mark `needs_review` for any unknown token, any count above 4 in a slot, once daily (OD/QD), any QID, SOS/PRN, Stat, fractional dose, missing or unrecognised duration, or conflict between sources. | M | Each listed case appears in `needs_review` in tests. |
 | FR-22 | The system should run the Adaption-tuned model as a second opinion and flag disagreement with the table. | S | Disagreement cases appear in `needs_review`. |
 | FR-23 | The system shall still produce a plan if the Adaption model is unavailable (table-only fallback). | M | Plan generated with the model endpoint disabled. |
 | FR-24 | The system shall read duration only from the forms listed in Appendix B (duration) and shall never read a duration fraction as a dose. | M | `x 1/12` gives 30 days and no dose change; `1/2 tab` gives dose 0.5; `x 1/2` goes to `needs_review`. |
@@ -136,7 +164,7 @@ The system is an **aid, not medical advice**. The doctor's prescription is the s
 | FR-30 | The system shall show the original photo next to the extracted rows. | M | Both visible on one screen. |
 | FR-31 | The system shall highlight every field below the confidence threshold or in `needs_review`. | M | Highlighted fields match `needs_review` exactly. |
 | FR-32 | The operator shall be able to edit any field and add or remove a drug row. | M | Edits persist into the generated plan. |
-| FR-33 | The system shall **not** generate a patient plan until every highlighted field is confirmed or edited. | M | Generate button disabled while any flagged field is unconfirmed. |
+| FR-33 | The system shall **not** generate a patient plan from an uploaded prescription until every highlighted field is confirmed or edited on the verify screen. | M | Generate button disabled while any flagged field is unconfirmed. |
 | FR-34 | The system shall store the confirmed prescription (no patient identifiers required). | S | Record retrievable by ID. |
 
 #### 3.1.5 Patient plan (wordless)
@@ -158,7 +186,7 @@ The system is an **aid, not medical advice**. The doctor's prescription is the s
 | FR-51 | Spoken text shall be produced by a language-specific sentence template, not free generation. | M | Same inputs always give the same sentence. |
 | FR-52 | Clips shall be generated at plan creation and cached for offline playback. | S | Playback works with network disabled. |
 | FR-53 | Each slot shall have a distinct reminder sound. | S | Three distinguishable sounds. |
-| FR-54 | The demo shall support Hindi and Tamil, plus English fallback. The pharmacist selects the patient's language on the pharmacist screen; the patient view stays wordless. | M | Both languages play and are tested. |
+| FR-54 | The demo shall support Tamil and Hindi, plus English. Tamil is built end to end first (M); Hindi then English follow (S). In Pharmacist Mode the pharmacist selects the language on the verify screen; in Patient Mode the patient selects it by voice. The plan view stays wordless. | M | Tamil plays and is checked by a fluent speaker; each added language is checked the same way. |
 
 #### 3.1.7 Reminders and caregiver view
 | ID | Requirement | Pri | Acceptance criterion |
@@ -167,10 +195,28 @@ The system is an **aid, not medical advice**. The doctor's prescription is the s
 | FR-61 | The patient shall be able to confirm a dose with a text-free tap. | C | Tap logs an event. |
 | FR-62 | A caregiver screen (text allowed) shall be shown in the demo as a static prototype with sample taken and missed doses per drug, labelled as a prototype. Live event tracking is optional, if time allows. | C | Mock screen renders per drug and slot, and is labelled as a prototype. |
 
-#### 3.1.8 Operations
+#### 3.1.8 Mode selection and Patient Mode
+
 | ID | Requirement | Pri | Acceptance criterion |
 |---|---|---|---|
-| FR-70 | A **demo mode** shall replay cached extraction and voice responses for test prescriptions. | M | Full flow works with network disabled. |
+| FR-80 | The app shall open on a role-selection screen offering Pharmacist and Patient, each as a large icon button, with a button that speaks the choice in Tamil, Hindi and English. | M | From `/`, both journeys are reachable; the spoken prompt plays after one tap. |
+| FR-81 | Pharmacist Mode shall keep the capture, verify, plan and marker-key journey of FR-01 to FR-47. | M | The pharmacist tests pass unchanged apart from the new entry screen. |
+| FR-82 | Patient Mode shall let the patient choose Tamil, Hindi or English by hearing each option, without reading. | M | Tapping an option speaks its name in that language; the choice is used for all later audio. |
+| FR-83 | Patient Mode shall give spoken prompts for positioning the paper, taking the photo, retaking it, waiting, errors and replaying. No step shall depend on written text. | M | A tester completes capture with the screen's written content hidden. |
+| FR-84 | Patient Mode shall send the photo to the same `POST /extract` pipeline as Pharmacist Mode, with `mode=patient`. There shall be no patient-specific extraction logic. | M | One extraction code path; the response has `status: "unverified"` and `source: "patient_upload"`. |
+| FR-85 | Patient Mode shall read the unverified extraction aloud, framed as what the computer read and not as an instruction, and allow it to be replayed. | M | The clip starts with the "not checked by a pharmacist" line and contains no instruction to take anything. |
+| FR-86 | The readback shall not speak the value of a field that is in `needs_review` or could not be read. It shall say that part was not read clearly. | M | A flagged slot produces no count or time in the spoken text. |
+| FR-87 | Before any medication guidance, Patient Mode shall play the safety warning (Appendix E) in the selected language. The way to the sample plan shall stay locked until the warning has finished playing. | M | The button is disabled until the audio ends; if the audio fails to play it stays disabled and offers replay. |
+| FR-88 | Before the sample plan is shown, the app shall say aloud that it is an example and is not made from the patient's prescription, and the sample plan shall look visibly different from a real plan without using text. | M | The notice plays every time the sample is opened; the sample has a distinct frame. |
+| FR-89 | The verified sample plan shall come from `GET /demo/verified-plan`, backed by a predefined file. The request shall carry only the language. | M | Same medicines returned before and after uploading different photos. |
+| FR-90 | The backend shall refuse to make a plan from a Patient Mode extraction. | M | `POST /plan` with a `patient_upload` extraction id returns 403; a body with extra fields such as `confirmed` or `status` returns 422. |
+| FR-91 | Patient Mode shall never generate or play medication instruction audio, markers or a picture schedule from the uploaded photo. | M | `/extract` and `/readback` never call `make_clips()`; the patient flow never requests `/plan`. |
+| FR-92 | The plan view shall render medicines only when the plan's `status` is `verified` or `verified_demo`. | M | A response with any other status shows the error shape only. |
+
+#### 3.1.9 Operations
+| ID | Requirement | Pri | Acceptance criterion |
+|---|---|---|---|
+| FR-70 | A **demo mode** shall replay cached extraction and voice responses for test prescriptions, in both modes. Spoken prompts and the warning are static audio files. In demo mode the prepared image file is chosen, not re-photographed, because the cache is keyed on the file. | M | Both journeys work with network disabled. |
 | FR-71 | The system shall log extraction accuracy results for evaluation (section 4). | S | Eval script prints a results table. |
 
 ### 3.2 External interface requirements
@@ -179,6 +225,8 @@ The system is an **aid, not medical advice**. The doctor's prescription is the s
 - UI-1: Patient plan uses large touch targets (at least 48 px), high contrast, one drug per card, no scrolling for a typical plan.
 - UI-2: Verify screen is text-based and shows confidence highlighting.
 - UI-3: Layout works on a 360 px wide phone and a laptop.
+- UI-4: Patient Mode screens (role choice, language, capture, readback, warning) use large icon buttons and spoken prompts. They should show no words; language buttons may show a letter of the script as decoration.
+- UI-5: Audio starts only after a tap (browser rule), so each journey begins with a tap and every screen has a replay button.
 
 **Software interfaces**
 | Interface | Use | Notes |
@@ -204,11 +252,14 @@ The system is an **aid, not medical advice**. The doctor's prescription is the s
 #### Safety (highest priority)
 | ID | Requirement | Pri |
 |---|---|---|
-| NFR-10 | The system shall never present an unconfirmed or flagged field to the patient. | M |
+| NFR-10 | The system shall never present an unconfirmed or flagged field to the patient as part of a medication plan or instruction. The only place unverified data reaches the patient is the Patient Mode readback, framed by FR-85 to FR-87, and flagged values are not spoken there (FR-86). | M |
 | NFR-11 | The system shall never invent or infer a dose not present in the prescription. | M |
 | NFR-12 | The system shall contain no diagnosis, dose-change or drug-interaction advice. | M |
 | NFR-13 | The system shall display an "aid, not advice" notice on operator screens. | M |
 | NFR-14 | Zero unsafe dose errors (wrong slot, count or food relation reaching a confirmed plan without a flag) on the hand-written test set. | M |
+| NFR-15 | Verification status and source shall be set by the server, never taken from the client. A client flag such as `confirmed: true` is not proof of verification. | M |
+| NFR-16 | The app shall not present the sample plan as generated from the patient's uploaded prescription. | M |
+| NFR-17 | The prototype shall be described as a prototype: `/plan` has no authentication, so the server guard stops mistakes in the app, not a deliberate attacker. | M |
 
 #### Usability and accessibility
 | ID | Requirement | Pri |
@@ -222,7 +273,7 @@ The system is an **aid, not medical advice**. The doctor's prescription is the s
 |---|---|---|
 | NFR-30 | API keys shall live only in environment files outside version control. | M |
 | NFR-31 | Training and test data shall contain no real patient data. | M |
-| NFR-32 | Uploaded prescription images shall be deleted after extraction unless the operator saves them; retention **TBD**. | S |
+| NFR-32 | Uploaded prescription images shall be deleted after extraction unless the operator saves them; retention **TBD**. Patient Mode extractions shall be held in memory only, never saved as plans. Cached readback clips contain prescription content and stay in the git-ignored data folder. | S |
 | NFR-33 | The system should collect no patient name, phone or address by default. | S |
 
 #### Reliability and maintainability
@@ -235,7 +286,7 @@ The system is an **aid, not medical advice**. The doctor's prescription is the s
 #### Localisation
 | ID | Requirement | Pri |
 |---|---|---|
-| NFR-50 | Voice sentence templates shall be defined per language, reviewed by a fluent speaker before the demo. | S |
+| NFR-50 | Voice sentence templates, readback wording, spoken prompts and the safety warning shall be defined per language and reviewed by a fluent speaker before the demo. No machine-only translation. | M |
 
 #### Compliance (to check, not yet assessed)
 - Indian data-protection and medical-device rules may apply to a real deployment. This SRS does not assess them; the hackathon prototype uses mocked data only. **TBD**
@@ -253,6 +304,7 @@ The system is an **aid, not medical advice**. The doctor's prescription is the s
 ### 3.5 Data requirements
 - Synthetic training data generated by script; labels are exact by construction.
 - A separate hand-written test set of 15 to 20 realistic lines kept away from the generator.
+- One predefined verified sample plan (`fixtures/verified_sample_plan.json`): mocked medicines, checked by hand, different from the Patient Mode demo prescription.
 - A test pack of 10 or more mocked prescription images (printed and handwritten) with answer keys.
 - Source datasets and licences are listed in `05_Dataset_Research.md`.
 
@@ -263,8 +315,9 @@ The system is an **aid, not medical advice**. The doctor's prescription is the s
 ### 4.1 Methods
 | Method | Used for |
 |---|---|
-| Unit tests (pytest) | Shorthand table, schema validation, `needs_review` rules |
-| Automated UI test (Playwright) | No-text rule on patient plan (FR-45) |
+| Unit tests (pytest) | Shorthand table, schema validation, `needs_review` rules, readback wording |
+| API tests (pytest) | Mode and status handling, the `/plan` guard, the sample route (FR-84, FR-89 to FR-91) |
+| Automated UI test (Playwright) | No-text rule on patient plan (FR-45); Patient Mode never calls `/plan`; warning gate (FR-87) |
 | Evaluation script | Extraction and model accuracy against answer keys |
 | Demonstration | Full flow in demo mode |
 | Manual review | Voice sentences by a fluent speaker; icon clarity |
@@ -283,24 +336,67 @@ The system is an **aid, not medical advice**. The doctor's prescription is the s
 | FR-46 | People match black-and-white printed stickers to the plan on screen |
 | FR-50 to FR-54 | Playback test; fluent-speaker review |
 | FR-70, NFR-40 | Run with network disabled and with each service disabled in turn |
+| FR-80 to FR-83 | Demonstration; capture test with written content hidden |
+| FR-84, FR-89 to FR-91, NFR-15 | API tests in `test_api.py` |
+| FR-85, FR-86, NFR-50 | `test_voice.py`; fluent-speaker listening check |
+| FR-87, FR-88, FR-92, NFR-16 | Playwright patient-flow test and demonstration |
 | NFR-14 | Hand-written set review: any unsafe error fails the build |
 | NFR-20 | Comprehension test with 3 to 5 people |
 
 ### 4.3 Definition of done for the demo
+**Pharmacist Mode**
 1. Photo to plan works on at least 5 of 5 prepared test prescriptions.
-2. The no-text test passes.
-3. A flagged field blocks plan generation until confirmed.
-4. Voice plays in the chosen language, online and cached.
-5. Evaluation numbers are produced and shown honestly, with the hand-written set reported separately.
+2. A flagged field, including a model/table disagreement or low confidence, blocks plan generation until confirmed.
+3. A pharmacist's edit appears in the plan, with unique markers and audio.
+
+**Patient Mode (Tamil)**
+
+4. Role choice, language choice and capture work by icons and spoken prompts.
+5. The readback plays, then the warning; the sample stays locked until the warning ends.
+6. The sample plan is the same whatever photo was uploaded, and the example notice plays.
+7. `POST /plan` with the patient's extraction returns 403.
+
+**Both**
+
+8. The no-text test passes on a real plan and on the sample plan.
+9. Voice plays in the chosen language, online and cached; the whole of both journeys works with Wi-Fi off in demo mode.
+10. A fluent speaker has checked every clip used in the demo.
+11. Evaluation numbers are produced and shown honestly, with the hand-written set reported separately.
 
 ---
 
 ## Appendix A: Data dictionary (`schema.json` draft)
 
+There is one medicine schema for both modes. Verification and source sit on the extraction or plan, not on each medicine. `schema.json` does not exist in the repository yet; Person 3 creates it from this table and [the team contract](plans/00_start_here.md).
+
+**Extraction and plan level**
+
+| Field | Type | On | Set by | Values / notes |
+|---|---|---|---|---|
+| `extraction_id` | string | extraction, `/plan` request | server | Required. Lets the server remember which mode an extraction came from |
+| `status` | enum | extraction, plan | server | `unverified` (extraction), `verified` (plan from the verify screen), `verified_demo` (sample) |
+| `source` | enum | extraction, plan | server | `pharmacist_upload`, `patient_upload`, `pharmacist_review`, `predefined_sample` |
+| `plan_id` | string | plan | server | Generated ID, no patient identifiers (replaces `prescription_id` of v0.1). The sample uses `demo-sample` |
+| `language` | enum | plan, requests | client | `ta`, `hi`, `en` (decided 10 Dec) |
+| `needs_review` | array | extraction | derived | Field paths requiring confirmation |
+
+The `mode` form field on `/extract` (`pharmacist` or `patient`) is required and only decides `source`. It is not proof of who is holding the phone.
+
+**Medicine level** (M = always present, O = may be empty or `null`, D = derived by the server)
+
+| Field | Kind | Type / values |
+|---|---|---|
+| `name` | O | string; `null` if unreadable |
+| `strength` | O | string |
+| `form` | M | enum, below |
+| `sig_text` | O | dosing instruction exactly as written, without name or strength |
+| `slots`, `food`, `days`, `as_needed`, `flags` | D | from the shorthand table |
+| `notes` | O | operator screen only |
+| `confidence` | M on extraction | from Gemini |
+| `marker_colour`, `marker_shape`, `audio` | D | plans and the sample only, never an extraction |
+
 | Field | Type | Values / notes |
 |---|---|---|
-| `prescription_id` | string | Generated ID, no patient identifiers |
-| `language` | enum | `ta`, `hi`, `en` (decided 10 Dec) |
 | `drugs[]` | array | One item per medicine |
 | `drugs[].name` | string | As written on the prescription |
 | `drugs[].strength` | string | For example "500 mg" |
@@ -309,11 +405,13 @@ The system is an **aid, not medical advice**. The doctor's prescription is the s
 | `drugs[].marker_shape` | enum | Assigned by the system, unique per plan. Starting set: circle, square, triangle, star, diamond |
 | `drugs[].slots` | object | `morning`, `noon`, `night`: number, 0 to 4, halves allowed |
 | `drugs[].food` | enum | before, after, any |
-| `drugs[].days` | integer | Course length |
+| `drugs[].sig_text` | string | As written; input to the shorthand table |
+| `drugs[].flags` | array | Any of `qid`, `sos`, `stat` |
+| `drugs[].days` | integer or null | Course length; `null` if it could not be read |
 | `drugs[].as_needed` | boolean | SOS/PRN |
 | `drugs[].notes` | string | Free text, operator screen only |
 | `drugs[].confidence` | object | 0 to 1 per field |
-| `needs_review` | array | Field paths requiring confirmation |
+| `drugs[].audio` | object | Plans and sample only: a clip path or `null` for `morning`, `noon`, `night` |
 
 ## Appendix B: Shorthand rules
 
@@ -328,7 +426,7 @@ The system is an **aid, not medical advice**. The doctor's prescription is the s
 | AC / PC | Before / after food | `food` = before / after |
 | SOS, PRN | As needed | `as_needed`, `needs_review` |
 | Stat | Single immediate dose | `needs_review` |
-| ½ | Half tablet | 0.5, `needs_review` if unclear |
+| ½, 1/2 | Half tablet | 0.5, always `needs_review` (FR-21) |
 
 Rule: any token not in this table or the duration table below goes to `needs_review`.
 
@@ -357,6 +455,9 @@ Rule: any token not in this table or the duration table below goes to `needs_rev
 | Inflated accuracy | High | Medium | Separate hand-written test set |
 | Venue network failure | Medium | High | Demo mode with cached responses |
 | Misuse as medical advice | Low | High | "Aid, not advice" framing, no advice features |
+| Patient follows the unverified readback | Medium | High | Readback framed as unchecked, flagged values not spoken, warning gate, no picture plan from the photo |
+| Patient takes the sample plan for their own | Medium | High | Spoken example notice, distinct frame, sample medicines differ from the demo prescription |
+| Unverified data reaches `/plan` | Low | High | Patient flow never calls it; server returns 403; extra fields rejected |
 
 ## Appendix D: Open issues (TBD)
 1. ~~Team name.~~ Decided 10 Dec: internshippls.
@@ -366,3 +467,18 @@ Rule: any token not in this table or the duration table below goes to `needs_rev
 5. Image retention policy.
 6. Applicable regulations for a real deployment.
 7. Event rules on pre-built code and AI-assisted coding; judging criteria; pitch length; Round 1 deadline.
+8. Whether each sample-plan clip should also start with "This is an example", so a tapped clip cannot be mistaken for advice (recommended).
+9. How a patient who cannot read picks "Patient" on the first screen (assumed: icons plus a spoken prompt in three languages; in practice someone may hand over the phone).
+10. Whether drug names spoken inside a Tamil or Hindi readback are intelligible (needs the fluent reviewer).
+11. `dataset/shorthand.py` and `dataset/generate_dataset.py` use a different medicine format from this appendix (flat `morning`/`noon`/`night`, `meal` values, extra forms). The team must choose one, or add an adapter.
+12. A real product needs pharmacist authentication and a trustworthy verification record (deferred).
+
+## Appendix E: Safety warning (baseline wording)
+
+> "This prescription has been interpreted using AI and has not been verified by a pharmacist. Please cross-check all medication names, strengths and instructions with a qualified pharmacist before following this schedule."
+
+Spoken in the selected language, translated and checked by a fluent speaker. It is never shown only as text.
+
+Sample notice, played before the sample plan:
+
+> "What comes next is an example plan. It is not made from your prescription. Do not take any medicine because of it."

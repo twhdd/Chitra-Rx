@@ -4,12 +4,16 @@ The shorthand table (Person 4's normalise) decides slots, food and days. Gemini'
 only a second opinion: a difference is flagged, never trusted. An unclear value is null, never 0 or "any".
 """
 import logging
+import re
 
 from .models import ExtractedDrug, Food, Form
 from .shorthand import normalise
 
 logger = logging.getLogger(__name__)
 
+# An unreadable duration marker such as "x ?" or "x --": punctuation only, no letters or digits.
+# It leaves the dosing part of the instruction readable; only `days` stays unresolved (FR-21).
+UNREADABLE_DURATION = re.compile(r"(?<!\S)x\s*[^\w\s]+(?!\S)", re.IGNORECASE)
 LOW_CONFIDENCE = 0.8
 FLAG_ORDER = ("qid", "sos", "stat")
 FIELD_ORDER = ("name", "form", "slots", "food", "days")
@@ -50,7 +54,8 @@ def _confidence(raw: dict | None) -> dict:
 
 def _review_drug(raw: dict, index: int) -> tuple[dict, set[str]]:
     sig = (raw.get("sig_text") or "").strip() or None
-    parsed, table_review = normalise({"sig_text": sig})
+    dosing = UNREADABLE_DURATION.sub(" ", sig) if sig else sig
+    parsed, table_review = normalise({"sig_text": dosing})
 
     given = {str(flag).lower() for flag in raw.get("flags") or []} | set(parsed["flags"])
     flags = [flag for flag in FLAG_ORDER if flag in given]
@@ -61,7 +66,11 @@ def _review_drug(raw: dict, index: int) -> tuple[dict, set[str]]:
     readable = sig is not None and any(table_slots)
     schedulable = readable and not ({"qid", "stat"} & set(flags)) and not as_needed
     slots = dict(parsed["slots"]) if schedulable else None
+    # "any" means the prescription gave no food instruction. When Gemini could not read the food
+    # field and the table sees nothing, we cannot tell "none written" from "unreadable": null.
     food = None if sig is None or "food" in table_review else parsed["food"]
+    if food == "any" and raw.get("food") is None:
+        food = None
     days = None if "stat" in flags else parsed["days"]
 
     drug = {

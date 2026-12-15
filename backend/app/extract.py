@@ -44,7 +44,8 @@ unreadable. Put the dosing instruction copied exactly in sig_text, without the
 drug name or strength. Use null for anything you cannot read. Provide a
 confidence from 0 to 1 for name, slots, food, and days. The three schedule
 slots are morning, noon, and night. Do not convert an unclear instruction into
-a schedule.
+a schedule. For food use "before" or "after" when the prescription says so,
+"any" when it says nothing about food, and null only if food is written but unreadable.
 """
 
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}

@@ -74,6 +74,7 @@ def test_unreadable_gemini_values_stay_null(client, gemini):
     gemini.drugs = [{**GOOD_DRUG, "sig_text": "QID x 5/7", "slots": None, "food": None, "days": None}]
     drug = upload(client).json()["drugs"][0]
     assert (drug["slots"], drug["days"]) == (None, 5)  # null, not a 0-0-0 or 1-1-1 default
+    assert drug["food"] is None
     assert drug["flags"] == ["qid"]
 
 
@@ -307,3 +308,13 @@ def test_corrupt_saved_plan_is_500_with_detail(client, spoken):
 def test_routes_outside_the_contract_are_404(client, path):
     assert client.post(path, json={}).status_code == 404
     assert client.get(path).status_code == 404
+
+
+def test_extract_keeps_the_schedule_when_only_the_duration_is_unreadable(client, gemini):
+    gemini.drugs = [{**GOOD_DRUG, "name": "Amoxicillin", "form": "capsule", "sig_text": "1-1-1 x ?",
+                     "slots": {"morning": 1, "noon": 1, "night": 1}, "food": None, "days": None,
+                     "confidence": {"name": 0.91, "slots": 0.86, "food": 0.2, "days": 0.3}}]
+    body = upload(client).json()
+    assert_matches("ExtractionResponse", body)
+    assert body["drugs"][0]["slots"] == {"morning": 1, "noon": 1, "night": 1}
+    assert body["needs_review"] == ["drugs[0].food", "drugs[0].days"]

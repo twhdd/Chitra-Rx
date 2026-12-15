@@ -112,13 +112,34 @@ def test_every_result_is_a_valid_extracted_drug():
         ExtractedDrug.model_validate(drugs[0])
 
 
-def test_frozen_fixtures_are_reproduced_from_their_own_sig_text():
-    """Amoxicillin's '1-1-1 x ?' is skipped: the fixture keeps slots 1-1-1, the table fails closed to null."""
-    for name, skip in (("prescription.json", {3}), ("prescription_patient.json", set())):
-        frozen = fixture(name)
-        drugs, review = review_extraction([dict(d) for d in frozen["drugs"]])
-        for i, (got, want) in enumerate(zip(drugs, frozen["drugs"])):
-            if i not in skip:
-                assert got == want, (name, i)
-        expected = [p for p in frozen["needs_review"] if int(p[6]) not in skip]
-        assert [p for p in review if int(p[6]) not in skip] == expected, name
+@pytest.mark.parametrize("name", ["prescription.json", "prescription_patient.json"])
+def test_frozen_fixtures_are_reproduced_exactly_from_their_own_readings(name):
+    frozen = fixture(name)
+    drugs, review = review_extraction([dict(d) for d in frozen["drugs"]])
+    assert drugs == frozen["drugs"]
+    assert review == frozen["needs_review"]
+
+
+@pytest.mark.parametrize("sig", ["1-1-1 x ?", "1-1-1 x ??", "1-1-1 x -", "1-1-1 X?"])
+def test_unreadable_duration_keeps_the_readable_schedule(sig):
+    """Amoxicillin in the frozen fixture: only days is unresolved, the 1-1-1 pattern was read."""
+    drug, review = one(sig_text=sig, slots={"morning": 1, "noon": 1, "night": 1}, food=None, days=None,
+                       confidence={**CONF, "food": 0.2, "days": 0.3})
+    assert drug["slots"] == {"morning": 1, "noon": 1, "night": 1}
+    assert (drug["food"], drug["days"]) == (None, None)
+    assert review == ["drugs[0].food", "drugs[0].days"]
+    assert drug["sig_text"] == sig
+
+
+@pytest.mark.parametrize("sig", ["1-0-1 x bd", "BD x 2", "1-0-1 x 5 weeks", "XYZ x ?", "1-0-1 ? x 5 days"])
+def test_only_a_punctuation_only_duration_is_forgiven(sig):
+    """Anything else unrecognised still nulls the whole schedule."""
+    drug, review = one(sig_text=sig, days=None)
+    assert drug["slots"] is None and "drugs[0].slots" in review
+
+
+def test_food_unreadable_to_gemini_is_null_but_written_any_is_any():
+    unreadable, review = one(sig_text="BD x 5 days", food=None)
+    assert unreadable["food"] is None and "drugs[0].food" in review
+    written_any, review = one(sig_text="BD x 5 days", food="any")
+    assert written_any["food"] == "any" and review == []

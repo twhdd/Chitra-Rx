@@ -1,0 +1,62 @@
+{
+  "role": {
+    "en": "Are you the patient, or the pharmacist? Tap the person if you are the patient.",
+    "ta": "நீங்கள் நோயாளியா, அல்லது மருந்தாளரா? நீங்கள் நோயாளி என்றால், நபர் படத்தைத் தொடுங்கள்.",
+    "hi": "क्या आप मरीज़ हैं या फ़ार्मासिस्ट? अगर आप मरीज़ हैं, तो व्यक्ति के चित्र को छुएँ।"
+  },
+  "lang": {
+    "en": "English.",
+    "ta": "தமிழ்.",
+    "hi": "हिन्दी।"
+  },
+  "position": {
+    "en": "Put the prescription flat, in good light. Then tap the camera.",
+    "ta": "மருந்துச் சீட்டை நல்ல வெளிச்சத்தில் தட்டையாக வையுங்கள். பிறகு கேமராவைத் தொடுங்கள்.",
+    "hi": "पर्चे को अच्छी रोशनी में सीधा रखिए। फिर कैमरे को छुएँ।"
+  },
+  "review_photo": {
+    "en": "To take the photo again, tap the arrow. To continue, tap the tick.",
+    "ta": "மீண்டும் படம் எடுக்க, அம்புக்குறியைத் தொடுங்கள். தொடர, சரி குறியைத் தொடுங்கள்.",
+    "hi": "दोबारा फोटो लेने के लिए तीर को छुएँ। आगे बढ़ने के लिए सही के निशान को छुएँ।"
+  },
+  "wait": {
+    "en": "Please wait. The computer is reading your prescription.",
+    "ta": "தயவுசெய்து காத்திருங்கள். கணினி உங்கள் மருந்துச் சீட்டைப் படிக்கிறது.",
+    "hi": "कृपया प्रतीक्षा करें। कंप्यूटर आपका पर्चा पढ़ रहा है।"
+  },
+  "failed": {
+    "en": "The computer could not read this. Take the photo again, or ask a pharmacist.",
+    "ta": "கணினியால் இதைப் படிக்க முடியவில்லை. மீண்டும் படம் எடுங்கள், அல்லது மருந்தாளரிடம் கேளுங்கள்.",
+    "hi": "कंप्यूटर इसे पढ़ नहीं सका। फिर से फोटो लीजिए, या फ़ार्मासिस्ट से पूछिए।"
+  },
+  "replay": {
+    "en": "Tap the speaker to hear it again.",
+    "ta": "மீண்டும் கேட்க, ஒலிபெருக்கியைத் தொடுங்கள்.",
+    "hi": "दोबारा सुनने के लिए स्पीकर को छुएँ।"
+  },
+  "warning": {
+    "en": "This prescription has been interpreted using AI and has not been verified by a pharmacist. Please cross-check all medication names, strengths and instructions with a qualified pharmacist before following this schedule.",
+    "ta": "இந்த மருந்துச் சீட்டு செயற்கை நுண்ணறிவால் விளக்கப்பட்டுள்ளது; மருந்தாளரால் சரிபார்க்கப்படவில்லை. இந்த அட்டவணையைப் பின்பற்றும் முன், எல்லா மருந்துப் பெயர்கள், அளவுகள், வழிமுறைகளைத் தகுதி பெற்ற மருந்தாளரிடம் சரிபார்த்துக் கொள்ளுங்கள்.",
+    "hi": "इस पर्चे की व्याख्या एआई से की गई है और किसी फ़ार्मासिस्ट ने इसकी जाँच नहीं की है। इस सारणी का पालन करने से पहले, सभी दवाओं के नाम, मात्रा और निर्देश किसी योग्य फ़ार्मासिस्ट से ज़रूर मिलवा लें।"
+  },
+  "sample_notice": {
+    "en": "What comes next is an example plan. It is not made from your prescription. Do not take any medicine because of it.",
+    "ta": "அடுத்து வருவது ஒரு எடுத்துக்காட்டுத் திட்டம். இது உங்கள் மருந்துச் சீட்டிலிருந்து உருவாக்கப்பட்டது அல்ல. இதைப் பார்த்து எந்த மருந்தையும் சாப்பிடாதீர்கள்.",
+    "hi": "आगे जो आएगा वह एक उदाहरण योजना है। यह आपके पर्चे से नहीं बनी है। इसे देखकर कोई दवा न लें।"
+  },
+  "sample_tap": {
+    "en": "Tap a picture to hear how a checked plan sounds.",
+    "ta": "ஒரு படத்தைத் தொடுங்கள், சரிபார்க்கப்பட்ட திட்டம் எப்படி ஒலிக்கும் என்று கேளுங்கள்.",
+    "hi": "किसी चित्र को छुएँ और सुनें कि जाँची हुई योजना कैसी सुनाई देती है।"
+  },
+  "ask_pharmacist": {
+    "en": "Please ask the pharmacist about this medicine.",
+    "ta": "இந்த மருந்தைப் பற்றி மருந்தாளரிடம் கேளுங்கள்.",
+    "hi": "इस दवा के बारे में फ़ार्मासिस्ट से पूछिए।"
+  },
+  "example": {
+    "en": "This is an example.",
+    "ta": "இது ஒரு எடுத்துக்காட்டு.",
+    "hi": "यह एक उदाहरण है।"
+  }
+}

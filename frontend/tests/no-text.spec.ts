@@ -158,7 +158,7 @@ test('unverified or patient-upload plan responses render no medicine cards', asy
 
   await page.goto('/plan/unsafe-plan')
   const root = page.getByTestId('patient-plan')
-  await expect(root.locator('svg path')).toBeVisible()
+  await expect(root.locator('svg path').first()).toBeVisible()
   await expect(root.locator('article')).toHaveCount(0)
   await assertZeroTextInPatientPlan(page)
 })

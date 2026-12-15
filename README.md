@@ -4,7 +4,7 @@ A photo-to-pictogram medication coach for patients who can't read. A photo of a 
 
 Built for **Unscripted 2026**, the HealthTech Buildathon at VIT Chennai, Track 02: *Care for Patients Who Can't Read*.
 
-> **Status:** planning stage. The documents are in this repo; the app is not built yet.
+> **Status:** backend API scaffold is available on the `p3-api` branch; the rest of the app remains in progress.
 
 ## The problem
 
@@ -61,6 +61,35 @@ These are goals, not measured results.
 | [Requirements (SRS)](docs/04_SRS_Chitra_Rx.md) | Functional and safety requirements |
 | [Dataset research](docs/05_Dataset_Research.md) | Datasets and licences |
 | [Flow diagram](docs/chitra_rx_flow.html) | One-page view of pharmacist, app and patient |
+
+## Backend API
+
+The FastAPI service lives in `backend/`. From the repository root on Windows:
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+uvicorn app.main:app --reload --port 8000
+```
+
+Set `GEMINI_API_KEY` and `GEMINI_MODEL` in `backend/.env` to enable live extraction.
+The API exposes `POST /extract` (multipart field `image`), `POST /plan`,
+`GET /plan/{plan_id}`, and `GET /health`. Uploaded photos are kept in memory;
+generated plans and audio are stored under the ignored `backend/data/` directory.
+The `/extract` handler buffers multipart uploads in memory, limited to 10 MiB.
+The app currently accepts `/...` routes directly; the frontend dev proxy may
+strip `/api` before forwarding requests.
+This scaffold does not authenticate callers: `/plan` trusts that the pharmacist
+has confirmed the submitted data, so it is for synthetic demo data only.
+
+For offline extraction, set `DEMO_MODE=1` and add a saved extraction response
+to `backend/fixtures/demo_responses.json`, keyed by the SHA-256 digest of the
+exact uploaded image bytes. Unknown images return an error instead of reusing
+another image's response. Voice and model integrations are optional until their
+team-owned modules are available.
 
 ## Team internshippls
 

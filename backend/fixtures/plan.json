@@ -1,0 +1,54 @@
+{
+  "plan_id": "demo-plan",
+  "language": "ta",
+  "drugs": [
+    {
+      "name": "Metformin",
+      "strength": "500 mg",
+      "form": "tablet",
+      "sig_text": "1 tab 1-0-1 AC x 1/12",
+      "slots": { "morning": 1, "noon": 0, "night": 1 },
+      "food": "before",
+      "days": 30,
+      "as_needed": false,
+      "flags": [],
+      "notes": "",
+      "confidence": { "name": 0.97, "slots": 0.91, "food": 0.95, "days": 0.92 },
+      "marker_colour": "blue",
+      "marker_shape": "circle",
+      "audio": { "morning": null, "noon": null, "night": null }
+    },
+    {
+      "name": "Atorvastatin",
+      "strength": "10 mg",
+      "form": "tablet",
+      "sig_text": "1/2 tab HS x 1/12",
+      "slots": { "morning": 0, "noon": 0, "night": 0.5 },
+      "food": "any",
+      "days": 30,
+      "as_needed": false,
+      "flags": [],
+      "notes": "",
+      "confidence": { "name": 0.94, "slots": 0.88, "food": 0.91, "days": 0.89 },
+      "marker_colour": "orange",
+      "marker_shape": "square",
+      "audio": { "morning": null, "noon": null, "night": null }
+    },
+    {
+      "name": "Cetirizine",
+      "strength": "10 mg",
+      "form": "tablet",
+      "sig_text": "1 tab SOS",
+      "slots": { "morning": 0, "noon": 0, "night": 0 },
+      "food": "any",
+      "days": null,
+      "as_needed": true,
+      "flags": ["sos"],
+      "notes": "",
+      "confidence": { "name": 0.93, "slots": 0.96, "food": 0.94, "days": 0.85 },
+      "marker_colour": "black",
+      "marker_shape": "triangle",
+      "audio": { "morning": null, "noon": null, "night": null }
+    }
+  ]
+}

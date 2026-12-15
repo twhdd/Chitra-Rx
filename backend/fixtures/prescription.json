@@ -1,0 +1,44 @@
+{
+  "drugs": [
+    {
+      "name": "Metformin",
+      "strength": "500 mg",
+      "form": "tablet",
+      "sig_text": "1 tab 1-0-1 AC x 1/12",
+      "slots": { "morning": 1, "noon": 0, "night": 1 },
+      "food": "before",
+      "days": 30,
+      "as_needed": false,
+      "flags": [],
+      "notes": "",
+      "confidence": { "name": 0.97, "slots": 0.91, "food": 0.95, "days": 0.92 }
+    },
+    {
+      "name": "Atorvastatin",
+      "strength": "10 mg",
+      "form": "tablet",
+      "sig_text": "1 tab HS x 1/12",
+      "slots": { "morning": 0, "noon": 0, "night": 1 },
+      "food": "any",
+      "days": 30,
+      "as_needed": false,
+      "flags": [],
+      "notes": "",
+      "confidence": { "name": 0.94, "slots": 0.61, "food": 0.91, "days": 0.89 }
+    },
+    {
+      "name": "Cetirizine",
+      "strength": "10 mg",
+      "form": "tablet",
+      "sig_text": "1 tab SOS",
+      "slots": { "morning": 0, "noon": 0, "night": 0 },
+      "food": "any",
+      "days": null,
+      "as_needed": true,
+      "flags": ["sos"],
+      "notes": "",
+      "confidence": { "name": 0.93, "slots": 0.96, "food": 0.94, "days": 0.85 }
+    }
+  ],
+  "needs_review": ["drugs[1].slots"]
+}

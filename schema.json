@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chitra Rx API contract",
+  "$defs": {
+    "slots": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["morning", "noon", "night"],
+      "properties": {
+        "morning": { "type": "number", "minimum": 0, "maximum": 4 },
+        "noon": { "type": "number", "minimum": 0, "maximum": 4 },
+        "night": { "type": "number", "minimum": 0, "maximum": 4 }
+      }
+    },
+    "confidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "number", "minimum": 0, "maximum": 1 },
+        "slots": { "type": "number", "minimum": 0, "maximum": 1 },
+        "food": { "type": "number", "minimum": 0, "maximum": 1 },
+        "days": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "drug": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slots", "food"],
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "strength": { "type": ["string", "null"] },
+        "form": {
+          "type": ["string", "null"],
+          "enum": ["tablet", "capsule", "syrup", "injection", "drops", "other", null]
+        },
+        "sig_text": { "type": ["string", "null"] },
+        "slots": { "$ref": "#/$defs/slots" },
+        "food": { "type": "string", "enum": ["before", "after", "any"] },
+        "days": { "type": ["integer", "null"], "minimum": 1 },
+        "as_needed": { "type": "boolean" },
+        "flags": { "type": "array", "items": { "type": "string" } },
+        "notes": { "type": "string" },
+        "confidence": { "$ref": "#/$defs/confidence" },
+        "marker_colour": {
+          "type": "string",
+          "enum": ["blue", "orange", "black", "yellow", "pink"]
+        },
+        "marker_shape": {
+          "type": "string",
+          "enum": ["circle", "square", "triangle", "star", "diamond"]
+        },
+        "audio": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "morning": { "type": ["string", "null"] },
+            "noon": { "type": ["string", "null"] },
+            "night": { "type": ["string", "null"] }
+          }
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "title": "Extraction response",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["drugs", "needs_review"],
+      "properties": {
+        "drugs": { "type": "array", "items": { "$ref": "#/$defs/drug" } },
+        "needs_review": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    {
+      "title": "Plan request",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["language", "drugs"],
+      "properties": {
+        "language": { "type": "string", "enum": ["ta", "hi", "en"] },
+        "drugs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": { "$ref": "#/$defs/drug" }
+        }
+      }
+    },
+    {
+      "title": "Plan response",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["plan_id", "language", "drugs"],
+      "properties": {
+        "plan_id": { "type": "string" },
+        "language": { "type": "string", "enum": ["ta", "hi", "en"] },
+        "drugs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": { "$ref": "#/$defs/drug" }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,934 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/twhdd/Chitra-Rx/blob/contract-freeze-v1/schema.json",
+  "title": "Chitra Rx API contract",
+  "$comment": "Contract v1.0.0, frozen 2026-12-15. See docs/contract/API_CONTRACT.md. Cross-field server rules that JSON Schema cannot express are listed there.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ExtractionResponse"
+    },
+    {
+      "$ref": "#/$defs/ReadbackRequest"
+    },
+    {
+      "$ref": "#/$defs/ReadbackResponse"
+    },
+    {
+      "$ref": "#/$defs/PlanRequest"
+    },
+    {
+      "$ref": "#/$defs/PlanResponse"
+    },
+    {
+      "$ref": "#/$defs/ErrorResponse"
+    }
+  ],
+  "$defs": {
+    "Id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{8,64}$",
+      "description": "Opaque server-generated identifier."
+    },
+    "Language": {
+      "type": "string",
+      "enum": [
+        "ta",
+        "hi",
+        "en"
+      ]
+    },
+    "Mode": {
+      "type": "string",
+      "enum": [
+        "pharmacist",
+        "patient"
+      ],
+      "description": "Multipart form field `mode` of POST /extract. Not JSON; listed here so the enum is defined once."
+    },
+    "Form": {
+      "type": "string",
+      "enum": [
+        "tablet",
+        "capsule",
+        "syrup",
+        "injection",
+        "drops",
+        "other"
+      ]
+    },
+    "Food": {
+      "type": "string",
+      "enum": [
+        "before",
+        "after",
+        "any"
+      ]
+    },
+    "Flag": {
+      "type": "string",
+      "enum": [
+        "qid",
+        "sos",
+        "stat"
+      ]
+    },
+    "MarkerColour": {
+      "type": "string",
+      "enum": [
+        "blue",
+        "orange",
+        "black",
+        "yellow",
+        "pink"
+      ]
+    },
+    "MarkerShape": {
+      "type": "string",
+      "enum": [
+        "circle",
+        "square",
+        "triangle",
+        "star",
+        "diamond"
+      ]
+    },
+    "AudioPath": {
+      "type": "string",
+      "pattern": "^/audio/[A-Za-z0-9._-]+\\.mp3$"
+    },
+    "ReviewPath": {
+      "type": "string",
+      "pattern": "^drugs\\[(0|[1-9][0-9]*)\\]\\.(name|form|slots|food|days)$"
+    },
+    "DoseNumber": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 4,
+      "multipleOf": 0.5
+    },
+    "Slots": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "morning",
+        "noon",
+        "night"
+      ],
+      "properties": {
+        "morning": {
+          "$ref": "#/$defs/DoseNumber"
+        },
+        "noon": {
+          "$ref": "#/$defs/DoseNumber"
+        },
+        "night": {
+          "$ref": "#/$defs/DoseNumber"
+        }
+      }
+    },
+    "Confidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "slots",
+        "food",
+        "days"
+      ],
+      "properties": {
+        "name": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "slots": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "food": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "days": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "Audio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "morning",
+        "noon",
+        "night"
+      ],
+      "properties": {
+        "morning": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/AudioPath"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "noon": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/AudioPath"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "night": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/AudioPath"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ExtractedDrug": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "strength",
+        "form",
+        "sig_text",
+        "slots",
+        "food",
+        "days",
+        "as_needed",
+        "flags",
+        "notes",
+        "confidence"
+      ],
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "strength": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "form": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Form"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sig_text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "slots": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Slots"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "food": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Food"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "days": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "as_needed": {
+          "type": "boolean"
+        },
+        "flags": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/Flag"
+          }
+        },
+        "notes": {
+          "type": "string"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "flags": {
+                "contains": {
+                  "const": "qid"
+                }
+              }
+            },
+            "required": [
+              "flags"
+            ]
+          },
+          "then": {
+            "properties": {
+              "slots": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "slots"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "flags": {
+                "contains": {
+                  "const": "stat"
+                }
+              }
+            },
+            "required": [
+              "flags"
+            ]
+          },
+          "then": {
+            "properties": {
+              "slots": {
+                "type": "null"
+              },
+              "days": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "slots",
+              "days"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "flags": {
+                "contains": {
+                  "const": "sos"
+                }
+              }
+            },
+            "required": [
+              "flags"
+            ]
+          },
+          "then": {
+            "properties": {
+              "as_needed": {
+                "const": true
+              }
+            },
+            "required": [
+              "as_needed"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "as_needed": {
+                "const": true
+              }
+            },
+            "required": [
+              "as_needed"
+            ]
+          },
+          "then": {
+            "properties": {
+              "slots": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "slots"
+            ]
+          }
+        }
+      ]
+    },
+    "ConfirmedDrug": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "form",
+        "slots",
+        "food",
+        "days",
+        "as_needed",
+        "flags"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "strength": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "form": {
+          "$ref": "#/$defs/Form"
+        },
+        "sig_text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "slots": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Slots"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "food": {
+          "$ref": "#/$defs/Food"
+        },
+        "days": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "as_needed": {
+          "type": "boolean"
+        },
+        "flags": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "const": "sos"
+          },
+          "description": "Only `sos` may be sent; qid and stat are refused."
+        },
+        "notes": {
+          "type": "string"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "as_needed": {
+                "const": true
+              }
+            },
+            "required": [
+              "as_needed"
+            ]
+          },
+          "then": {
+            "properties": {
+              "slots": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "slots"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "as_needed": {
+                "const": false
+              }
+            },
+            "required": [
+              "as_needed"
+            ]
+          },
+          "then": {
+            "properties": {
+              "slots": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Slots"
+                  },
+                  {
+                    "not": {
+                      "properties": {
+                        "morning": {
+                          "const": 0
+                        },
+                        "noon": {
+                          "const": 0
+                        },
+                        "night": {
+                          "const": 0
+                        }
+                      },
+                      "required": [
+                        "morning",
+                        "noon",
+                        "night"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "days": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "PlanDrug": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "form",
+        "slots",
+        "food",
+        "days",
+        "as_needed",
+        "flags",
+        "strength",
+        "sig_text",
+        "notes",
+        "marker_colour",
+        "marker_shape",
+        "audio"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "strength": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "form": {
+          "$ref": "#/$defs/Form"
+        },
+        "sig_text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "slots": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Slots"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "food": {
+          "$ref": "#/$defs/Food"
+        },
+        "days": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "as_needed": {
+          "type": "boolean"
+        },
+        "flags": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "const": "sos"
+          },
+          "description": "Only `sos` may be sent; qid and stat are refused."
+        },
+        "notes": {
+          "type": "string"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "marker_colour": {
+          "$ref": "#/$defs/MarkerColour"
+        },
+        "marker_shape": {
+          "$ref": "#/$defs/MarkerShape"
+        },
+        "audio": {
+          "$ref": "#/$defs/Audio"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "as_needed": {
+                "const": true
+              }
+            },
+            "required": [
+              "as_needed"
+            ]
+          },
+          "then": {
+            "properties": {
+              "slots": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "slots"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "as_needed": {
+                "const": false
+              }
+            },
+            "required": [
+              "as_needed"
+            ]
+          },
+          "then": {
+            "properties": {
+              "slots": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/Slots"
+                  },
+                  {
+                    "not": {
+                      "properties": {
+                        "morning": {
+                          "const": 0
+                        },
+                        "noon": {
+                          "const": 0
+                        },
+                        "night": {
+                          "const": 0
+                        }
+                      },
+                      "required": [
+                        "morning",
+                        "noon",
+                        "night"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "days": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ExtractionResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "extraction_id",
+        "status",
+        "source",
+        "drugs",
+        "needs_review"
+      ],
+      "properties": {
+        "extraction_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "status": {
+          "const": "unverified"
+        },
+        "source": {
+          "enum": [
+            "pharmacist_upload",
+            "patient_upload"
+          ]
+        },
+        "drugs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExtractedDrug"
+          }
+        },
+        "needs_review": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/ReviewPath"
+          }
+        }
+      }
+    },
+    "ReadbackRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "extraction_id",
+        "language"
+      ],
+      "properties": {
+        "extraction_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "language": {
+          "$ref": "#/$defs/Language"
+        }
+      }
+    },
+    "ReadbackResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "source",
+        "language",
+        "audio"
+      ],
+      "properties": {
+        "status": {
+          "const": "unverified"
+        },
+        "source": {
+          "const": "patient_upload"
+        },
+        "language": {
+          "$ref": "#/$defs/Language"
+        },
+        "audio": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/AudioPath"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "PlanRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "extraction_id",
+        "language",
+        "drugs"
+      ],
+      "properties": {
+        "extraction_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "language": {
+          "$ref": "#/$defs/Language"
+        },
+        "drugs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/ConfirmedDrug"
+          }
+        }
+      }
+    },
+    "PlanResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plan_id",
+        "status",
+        "source",
+        "language",
+        "drugs"
+      ],
+      "properties": {
+        "plan_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "status": {
+          "const": "verified"
+        },
+        "source": {
+          "const": "pharmacist_review"
+        },
+        "language": {
+          "$ref": "#/$defs/Language"
+        },
+        "drugs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "prefixItems": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/PlanDrug"
+                },
+                {
+                  "properties": {
+                    "marker_colour": {
+                      "const": "blue"
+                    },
+                    "marker_shape": {
+                      "const": "circle"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/PlanDrug"
+                },
+                {
+                  "properties": {
+                    "marker_colour": {
+                      "const": "orange"
+                    },
+                    "marker_shape": {
+                      "const": "square"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/PlanDrug"
+                },
+                {
+                  "properties": {
+                    "marker_colour": {
+                      "const": "black"
+                    },
+                    "marker_shape": {
+                      "const": "triangle"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/PlanDrug"
+                },
+                {
+                  "properties": {
+                    "marker_colour": {
+                      "const": "yellow"
+                    },
+                    "marker_shape": {
+                      "const": "star"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/PlanDrug"
+                },
+                {
+                  "properties": {
+                    "marker_colour": {
+                      "const": "pink"
+                    },
+                    "marker_shape": {
+                      "const": "diamond"
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "items": false
+        }
+      }
+    },
+    "ErrorResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "detail"
+      ],
+      "properties": {
+        "detail": {
+          "type": "string"
+        },
+        "extraction_id": {
+          "$ref": "#/$defs/Id",
+          "description": "Only on a 502 from POST /extract with mode=pharmacist."
+        }
+      }
+    }
+  }
+}

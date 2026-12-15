@@ -1,0 +1,75 @@
+{
+  "extraction_id": "8c2d6e90-1f3b-4a57-b8d4-6a0e9c3f7b21",
+  "status": "unverified",
+  "source": "patient_upload",
+  "drugs": [
+    {
+      "name": "Metformin",
+      "strength": "500 mg",
+      "form": "tablet",
+      "sig_text": "1-0-1 AC x 1/12",
+      "slots": {
+        "morning": 1,
+        "noon": 0,
+        "night": 1
+      },
+      "food": "before",
+      "days": 30,
+      "as_needed": false,
+      "flags": [],
+      "notes": "",
+      "confidence": {
+        "name": 0.97,
+        "slots": 0.92,
+        "food": 0.95,
+        "days": 0.91
+      }
+    },
+    {
+      "name": "Losartan",
+      "strength": "50 mg",
+      "form": "tablet",
+      "sig_text": "OD x 1/12",
+      "slots": {
+        "morning": 1,
+        "noon": 0,
+        "night": 0
+      },
+      "food": "any",
+      "days": 30,
+      "as_needed": false,
+      "flags": [],
+      "notes": "",
+      "confidence": {
+        "name": 0.95,
+        "slots": 0.9,
+        "food": 0.92,
+        "days": 0.9
+      }
+    },
+    {
+      "name": "Pantoprazole",
+      "strength": "40 mg",
+      "form": "tablet",
+      "sig_text": null,
+      "slots": null,
+      "food": null,
+      "days": null,
+      "as_needed": false,
+      "flags": [],
+      "notes": "",
+      "confidence": {
+        "name": 0.9,
+        "slots": 0.1,
+        "food": 0.1,
+        "days": 0.1
+      }
+    }
+  ],
+  "needs_review": [
+    "drugs[1].slots",
+    "drugs[2].slots",
+    "drugs[2].food",
+    "drugs[2].days"
+  ]
+}

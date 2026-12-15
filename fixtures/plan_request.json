@@ -1,0 +1,68 @@
+{
+  "extraction_id": "3b9f1c52-7a4e-4d0b-9c61-2e8f5a7d4b10",
+  "language": "ta",
+  "drugs": [
+    {
+      "name": "Metformin",
+      "strength": "500 mg",
+      "form": "tablet",
+      "sig_text": "1-0-1 AC x 1/12",
+      "slots": {
+        "morning": 1,
+        "noon": 0,
+        "night": 1
+      },
+      "food": "before",
+      "days": 30,
+      "as_needed": false,
+      "flags": [],
+      "notes": ""
+    },
+    {
+      "name": "Atorvastatin",
+      "strength": "10 mg",
+      "form": "tablet",
+      "sig_text": "1/2 tab HS x 1/12",
+      "slots": {
+        "morning": 0,
+        "noon": 0,
+        "night": 0.5
+      },
+      "food": "any",
+      "days": 30,
+      "as_needed": false,
+      "flags": [],
+      "notes": ""
+    },
+    {
+      "name": "Cetirizine",
+      "strength": "10 mg",
+      "form": "tablet",
+      "sig_text": "1 tab SOS",
+      "slots": null,
+      "food": "any",
+      "days": null,
+      "as_needed": true,
+      "flags": [
+        "sos"
+      ],
+      "notes": ""
+    },
+    {
+      "name": "Amoxicillin",
+      "strength": null,
+      "form": "capsule",
+      "sig_text": "1-1-1 x ?",
+      "slots": {
+        "morning": 1,
+        "noon": 1,
+        "night": 1
+      },
+      "food": "after",
+      "days": 7,
+      "as_needed": false,
+      "flags": [],
+      "notes": ""
+    }
+  ]
+}

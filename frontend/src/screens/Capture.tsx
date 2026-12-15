@@ -41,7 +41,8 @@ export function Capture({
     setError(null)
     setErrorExtractionId(null)
     try {
-      const blob = await toJpeg(file)
+      // Demo mode finds its saved answer by the SHA-256 of the exact file, so send the original untouched.
+      const blob = import.meta.env.VITE_DEMO_MODE === '1' ? file : await toJpeg(file)
       setImageBlob(blob)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not read image file.')

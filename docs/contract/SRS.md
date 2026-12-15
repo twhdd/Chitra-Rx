@@ -8,9 +8,9 @@
 | **Team / lead** | internshippls / Mohammed Tawheed (24BDS1201) |
 | **Status** | Draft for team review. Items marked **TBD** are open. |
 
-> ## Contract v1 notice (added at freeze, 15 Dec 2026; not part of the SRS v0.3 text)
+> ## Contract notices (added 15 Dec 2026; not part of the SRS v0.3 text)
 >
-> This file is **SRS v0.3 exactly as it stood on 15 Dec 2026**, plus this notice. Nothing below it was edited or removed. Where the body below conflicts with an amendment here, **the amendment wins for Contract v1**. Amendments A1 to A6 were approved by the project lead on 15 Dec 2026; A7 states two server rules that were part of the same approval. The matching wire contract is [API_CONTRACT.md](API_CONTRACT.md) and [../../schema.json](../../schema.json). Version details: [CONTRACT_VERSION.md](CONTRACT_VERSION.md).
+> This file is **SRS v0.3 exactly as it stood on 15 Dec 2026**, plus these notices. Nothing below it was edited or removed. Where the body below conflicts with an amendment here, **the amendment wins for Contract v2.0.0**. Amendments A1 to A6 were approved by the project lead on 15 Dec 2026; A7 states two server rules that were part of the same approval. A8 was approved for Contract v2.0.0 on 15 Dec 2026. The matching wire contract is [API_CONTRACT.md](API_CONTRACT.md) and [../../schema.json](../../schema.json). Version details: [CONTRACT_VERSION.md](CONTRACT_VERSION.md).
 >
 > | ID | Amendment | Body text it overrides |
 > |---|---|---|
@@ -21,8 +21,9 @@
 > | A5 | **`POST /plan` requires** `name` (non-null), `form`, `food`, `as_needed`, `flags`, `slots` and `days`. `slots` is `null` when and only when `as_needed` is true; otherwise it is an object with at least one slot above 0. `days` is a whole number unless `as_needed` is true. `strength`, `sig_text`, `notes` and `confidence` are optional. | Appendix A "M / O / D" table |
 > | A6 | **Every error body is `{"detail": "<message>"}`**, for every status code, including validation failures. The 502 from `POST /extract` with `mode=pharmacist` also carries `extraction_id`. | none (the body did not define errors) |
 > | A7 | `POST /plan` also refuses a drug whose `sig_text` matches, after trimming, collapsing spaces and ignoring case, a drug flagged `qid` or `stat` in the stored extraction, so a client cannot just delete the flag. `GET /plan/{plan_id}` exists and returns the saved plan (FR-34). | FR-34, FR-90 |
+> | A8 | Every confirmed plan's `audio` has `morning`, `noon`, `night`, and `as_needed` keys. An as-needed medicine has null slot clips and an `as_needed` clip path or `null`; scheduled medicines have `as_needed: null`. A failed clip leaves its audio key `null` and does not prevent plan creation. Patient Mode still stops after readback; this amendment does not add a preview or medication-instruction audio to preview mode. | Contract v2.0.0; approved 15 Dec 2026 |
 >
-> Interpretations that follow from these decisions but were not separately approved are listed as C1 to C8 in CONTRACT_VERSION.md.
+> Interpretations that follow from these decisions are listed as C1 to C10 in CONTRACT_VERSION.md.
 
 Requirement keywords: **shall** = mandatory, **should** = desirable, **may** = optional.
 Priority: **M** = Must (MVP, in the 8-hour build), **S** = Should, **C** = Could (only if time remains).

@@ -74,3 +74,5 @@ These are goals, not measured results.
 ## Team internshippls
 
 VIT Chennai: Mohammed Tawheed (lead), Paramash C N, Shantantu Atalbihari Baddar, Hridhayansh Reddi Bommana, Partha V J.
+
+To run and demo the app locally, see [docs/RUN_GUIDE.md](docs/RUN_GUIDE.md).

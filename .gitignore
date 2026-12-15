@@ -6,3 +6,12 @@
 # Kept local
 docs/03_Claude_Code_Uses.md
 docs/handoffs/
+
+# Backend runtime files
+backend/.venv/
+backend/data/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/

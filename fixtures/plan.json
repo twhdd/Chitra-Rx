@@ -24,7 +24,8 @@
       "audio": {
         "morning": "/audio/ta-6543f87cab0aad26.mp3",
         "noon": null,
-        "night": "/audio/ta-38ac29369173d03e.mp3"
+        "night": "/audio/ta-38ac29369173d03e.mp3",
+        "as_needed": null
       }
     },
     {
@@ -47,7 +48,8 @@
       "audio": {
         "morning": null,
         "noon": null,
-        "night": "/audio/ta-06c7de3384713277.mp3"
+        "night": "/audio/ta-06c7de3384713277.mp3",
+        "as_needed": null
       }
     },
     {
@@ -68,7 +70,8 @@
       "audio": {
         "morning": null,
         "noon": null,
-        "night": null
+        "night": null,
+        "as_needed": null
       }
     },
     {
@@ -91,7 +94,8 @@
       "audio": {
         "morning": "/audio/ta-9688789426f2b14c.mp3",
         "noon": "/audio/ta-3d0216aaa9b87301.mp3",
-        "night": "/audio/ta-cddfd9b08924970b.mp3"
+        "night": "/audio/ta-cddfd9b08924970b.mp3",
+        "as_needed": null
       }
     }
   ]

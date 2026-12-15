@@ -1,0 +1,191 @@
+{
+  "02984aea0961b6656830150d273a0c76eb1ec15b2ffc7c945496879853795fd6": {
+    "drugs": [
+      {
+        "name": "Metformin",
+        "strength": "500 mg",
+        "form": "tablet",
+        "sig_text": "1-0-1 AC x 1/12",
+        "slots": {
+          "morning": 1,
+          "noon": 0,
+          "night": 1
+        },
+        "food": "before",
+        "days": 30,
+        "as_needed": false,
+        "flags": [],
+        "notes": "",
+        "confidence": {
+          "name": 0.97,
+          "slots": 0.92,
+          "food": 0.95,
+          "days": 0.91
+        }
+      },
+      {
+        "name": "Atorvastatin",
+        "strength": "10 mg",
+        "form": "tablet",
+        "sig_text": "1/2 tab HS x 1/12",
+        "slots": {
+          "morning": 0,
+          "noon": 0,
+          "night": 0.5
+        },
+        "food": "any",
+        "days": 30,
+        "as_needed": false,
+        "flags": [],
+        "notes": "",
+        "confidence": {
+          "name": 0.94,
+          "slots": 0.88,
+          "food": 0.9,
+          "days": 0.89
+        }
+      },
+      {
+        "name": "Cetirizine",
+        "strength": "10 mg",
+        "form": "tablet",
+        "sig_text": "1 tab SOS",
+        "slots": null,
+        "food": "any",
+        "days": null,
+        "as_needed": true,
+        "flags": [
+          "sos"
+        ],
+        "notes": "",
+        "confidence": {
+          "name": 0.93,
+          "slots": 0.9,
+          "food": 0.94,
+          "days": 0.9
+        }
+      },
+      {
+        "name": "Amoxicillin",
+        "strength": null,
+        "form": "capsule",
+        "sig_text": "1-1-1 x ?",
+        "slots": {
+          "morning": 1,
+          "noon": 1,
+          "night": 1
+        },
+        "food": null,
+        "days": null,
+        "as_needed": false,
+        "flags": [],
+        "notes": "",
+        "confidence": {
+          "name": 0.91,
+          "slots": 0.86,
+          "food": 0.2,
+          "days": 0.3
+        }
+      },
+      {
+        "name": "Cefalexin",
+        "strength": "250 mg",
+        "form": "capsule",
+        "sig_text": "QID x 5/7",
+        "slots": null,
+        "food": "any",
+        "days": 5,
+        "as_needed": false,
+        "flags": [
+          "qid"
+        ],
+        "notes": "",
+        "confidence": {
+          "name": 0.9,
+          "slots": 0.85,
+          "food": 0.9,
+          "days": 0.88
+        }
+      }
+    ],
+    "needs_review": [
+      "drugs[1].slots",
+      "drugs[2].slots",
+      "drugs[3].food",
+      "drugs[3].days",
+      "drugs[4].slots"
+    ]
+  },
+  "2c59a44101e2effd26189205512dca8782592badece6c784315334a01c808e0e": {
+    "drugs": [
+      {
+        "name": "Metformin",
+        "strength": "500 mg",
+        "form": "tablet",
+        "sig_text": "1-0-1 AC x 1/12",
+        "slots": {
+          "morning": 1,
+          "noon": 0,
+          "night": 1
+        },
+        "food": "before",
+        "days": 30,
+        "as_needed": false,
+        "flags": [],
+        "notes": "",
+        "confidence": {
+          "name": 0.97,
+          "slots": 0.92,
+          "food": 0.95,
+          "days": 0.91
+        }
+      },
+      {
+        "name": "Losartan",
+        "strength": "50 mg",
+        "form": "tablet",
+        "sig_text": "OD x 1/12",
+        "slots": {
+          "morning": 1,
+          "noon": 0,
+          "night": 0
+        },
+        "food": "any",
+        "days": 30,
+        "as_needed": false,
+        "flags": [],
+        "notes": "",
+        "confidence": {
+          "name": 0.95,
+          "slots": 0.9,
+          "food": 0.92,
+          "days": 0.9
+        }
+      },
+      {
+        "name": "Pantoprazole",
+        "strength": "40 mg",
+        "form": "tablet",
+        "sig_text": null,
+        "slots": null,
+        "food": null,
+        "days": null,
+        "as_needed": false,
+        "flags": [],
+        "notes": "",
+        "confidence": {
+          "name": 0.9,
+          "slots": 0.1,
+          "food": 0.1,
+          "days": 0.1
+        }
+      }
+    ],
+    "needs_review": [
+      "drugs[1].slots",
+      "drugs[2].slots",
+      "drugs[2].food",
+      "drugs[2].days"
+    ]
+  }
+}

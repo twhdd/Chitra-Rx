@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate Chitra Rx contract v1.0.0: schema, fixtures, API_CONTRACT.md and SRS.md agree.
+"""Validate Chitra Rx contract v2.0.0: schema, fixtures, API_CONTRACT.md and SRS.md agree.
 
 Usage (from the repository root):
     pip install jsonschema
@@ -86,6 +86,10 @@ def mutants():
         ("plan duplicate marker", "PlanResponse", m(plan, lambda c: c["drugs"][1].update(marker_colour="blue", marker_shape="circle"))),
         ("plan external audio URL", "PlanResponse", m(plan, lambda c: c["drugs"][0]["audio"].update(morning="https://x.example/a.mp3"))),
         ("plan audio key missing", "PlanResponse", m(plan, lambda c: c["drugs"][0]["audio"].pop("noon"))),
+        ("plan as-needed key missing", "PlanResponse", m(plan, lambda c: c["drugs"][0]["audio"].pop("as_needed"))),
+        ("as-needed clip on scheduled drug", "PlanResponse", m(plan, lambda c: c["drugs"][0]["audio"].update(as_needed="/audio/as-needed.mp3"))),
+        ("slot clip on as-needed drug", "PlanResponse", m(plan, lambda c: c["drugs"][2]["audio"].update(morning="/audio/as-needed.mp3"))),
+        ("external as-needed audio URL", "PlanResponse", m(plan, lambda c: c["drugs"][2]["audio"].update(as_needed="https://x.example/a.mp3"))),
         ("plan with six drugs", "PlanResponse", m(plan, lambda c: c["drugs"].extend([copy.deepcopy(c["drugs"][0]) for _ in range(2)]))),
         ("plan drug name null", "PlanResponse", m(plan, lambda c: c["drugs"][0].update(name=None))),
         ("extraction status verified", "ExtractionResponse", m(ext, lambda c: c.update(status="verified"))),
@@ -187,7 +191,7 @@ def _():
             continue
         assert e.split(" ")[1] in SRS, f"{e} not mentioned in SRS.md"
     named = set(re.findall(r"(?:GET|POST) (/[a-z][a-z0-9/_{}-]*)", SRS))
-    sec6 = API.split("## 6. Not in Contract v1", 1)[1].split("\n## ", 1)[0]
+    sec6 = API.split("## 6. Not in Contract v2", 1)[1].split("\n## ", 1)[0]
     for path in named:
         ok = any(c.split(" ")[1] == path for c in contract) or path in sec6
         assert ok, f"SRS names {path}: not in contract and not in section 6"
@@ -290,18 +294,27 @@ def _():
     return f"edits {edits}; removed {dropped}"
 
 
-@check("C14", "plan fixture: markers in fixed order, audio only for slots with a dose, as-needed has no audio")
+@check("C14", "plan fixture: markers in fixed order and audio matches scheduled/as-needed medicines")
 def _():
     plan = load("plan.json")
     order = list(zip(DEFS["MarkerColour"]["enum"], DEFS["MarkerShape"]["enum"]))
     assert [(d["marker_colour"], d["marker_shape"]) for d in plan["drugs"]] == order[:len(plan["drugs"])]
     paths = []
     for d in plan["drugs"]:
-        for slot, path in d["audio"].items():
+        for slot in ("morning", "noon", "night"):
+            path = d["audio"][slot]
             dose = (d["slots"] or {}).get(slot, 0)
             assert (path is not None) == (dose > 0), f"{d['name']} {slot}: dose {dose} audio {path}"
             if path:
                 paths.append(path)
+        if d["as_needed"]:
+            assert all(d["audio"][slot] is None for slot in ("morning", "noon", "night")), (
+                f"{d['name']} has a slot clip despite being as-needed"
+            )
+        else:
+            assert d["audio"]["as_needed"] is None, f"{d['name']} has an inapplicable as-needed clip"
+        if d["audio"]["as_needed"]:
+            paths.append(d["audio"]["as_needed"])
     assert len(paths) == len(set(paths)), "duplicate audio paths"
     assert (plan["status"], plan["source"]) == ("verified", "pharmacist_review")
     return f"{len(paths)} placeholder clips"
@@ -335,22 +348,22 @@ def _():
 def report():
     ok = all(r[2] for r in RESULTS)
     out = ["# Contract validation", "",
-           "Contract v1.0.0, frozen 15 Dec 2026. Produced by `python docs/contract/validate_contract.py --write-report` on the freeze commit. Any check that failed would appear as FAIL; nothing below is marked passed unless it ran.", "",
+           "Contract v2.0.0, approved 15 Dec 2026. Produced by `python docs/contract/validate_contract.py --write-report`. Any check that failed would appear as FAIL; nothing below is marked passed unless it ran.", "",
            f"**Result: {'all ' + str(len(RESULTS)) + ' automated checks passed' if ok else 'FAILURES PRESENT'}.**", "",
            "## Automated checks", "", "| ID | Check | Result | Detail |", "|---|---|---|---|"]
     out += [f"| {i} | {t} | {'PASS' if o else 'FAIL'} | {d.replace('|', '/')} |" for i, t, o, d in RESULTS]
-    out += ["", "## Checks run by hand at freeze", "",
+    out += ["", "## Checks run by hand for v2", "",
             "| Check | Result |", "|---|---|",
             "| `SRS.md` equals the SRS v0.3 working-tree file `docs/04_SRS_Chitra_Rx.md` (SHA-256 `5e271ea7...13b282`, 37,883 bytes) once the contract notice block is removed | PASS (byte-identical). Not repeatable from this repository, because that source was an uncommitted file |",
-            "| No contradiction between the SRS amendments A1 to A7 and `API_CONTRACT.md` | Read through by hand; no automated test exists for prose |", "",
+            "| No contradiction between SRS amendments A1 to A8 and `API_CONTRACT.md` | Read through by hand; no automated test exists for prose |", "",
             "## Not checked, and limits", "",
-            "- **No backend or frontend was run.** The contract is checked against itself, not against an implementation. The `p3-api` backend and the `partha/frontend-v2` client were built against an older contract and will not pass.",
+            "- This validator checks contract artifacts, not backend or frontend execution. Run the respective implementation test suites separately.",
             "- JSON Schema cannot express some rules, so they are **not machine-checked**: the A7 `sig_text` match against the stored extraction, `needs_review` derivation from the table or model disagreement (C11 checks only the fixtures), that `sig_text` excludes the name and strength, that an extraction id is unknown after a restart, and 403 versus 422 ordering.",
             "- C11 and C13 test the two extraction fixtures and one plan, not every possible prescription.",
             "- The verbatim SRS body contains a link (`plans/00_start_here.md`) written relative to `docs/`; it does not resolve from `docs/contract/`. Only the freeze notice at the top of `SRS.md` is link-checked.",
-            "- Audio paths in the fixtures are placeholders; no MP3 files were checked or generated.",
+            "- Audio paths in the fixtures are placeholders; no deployable MP3 files are checked in.",
             "- Reviewed Tamil and Hindi wording (SRS Appendix D item 13) is outside this contract.",
-            "- The approval of amendments A1 to A7 is the project lead's, not a recorded team vote. Interpretations C1 to C8 in CONTRACT_VERSION.md were not separately approved.", ""]
+            "- A1 to A7 record the earlier project-lead approvals; A8 and C10 record the approved v2 audio contract. C1 to C8 remain unapproved interpretations.", ""]
     (CON / "CONTRACT_VALIDATION.md").write_text("\n".join(out), encoding="utf-8")
 
 

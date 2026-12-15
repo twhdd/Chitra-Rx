@@ -8,7 +8,7 @@ import { FoodIcon } from '../components/icons/FoodIcon.tsx'
 import { FormIcon } from '../components/icons/FormIcon.tsx'
 import { Marker } from '../components/icons/Marker.tsx'
 import { SlotIcon } from '../components/icons/SlotIcon.tsx'
-import { playMorning, playNight, playNoon, stopChime } from '../sounds.ts'
+import { playAsNeeded, playMorning, playNight, playNoon, stopChime } from '../sounds.ts'
 import { PLAN_SLOTS, type Plan, type PlanSlot } from '../types.ts'
 import { parseVerifiedPlan } from '../validation'
 
@@ -17,11 +17,14 @@ type LoadState =
   | { id: string; kind: 'error' }
   | { id: string; kind: 'ready'; plan: Plan }
 
+type PlaybackSlot = PlanSlot | 'as_needed'
+
 const SLOT_CHIMES = {
   morning: playMorning,
   noon: playNoon,
   night: playNight,
-} satisfies Record<PlanSlot, () => Promise<boolean>>
+  as_needed: playAsNeeded,
+} satisfies Record<PlaybackSlot, () => Promise<boolean>>
 
 export default function PlanScreen() {
   const { id } = useParams()
@@ -82,19 +85,20 @@ export default function PlanScreen() {
     setActiveSlot(null)
   }
 
-  function playSlot(medicineIndex: number, slot: PlanSlot, path: string | null) {
+  function playSlot(medicineIndex: number, slot: PlaybackSlot, path: string | null) {
     clearPlayback()
     const activeId = `${id}-${medicineIndex}-${slot}`
 
     function playChime() {
       setActiveSlot(activeId)
-      chimeTimerRef.current = window.setTimeout(() => {
+      const timer = window.setTimeout(() => {
         chimeTimerRef.current = null
         setActiveSlot((current) => (current === activeId ? null : current))
       }, 1250)
+      chimeTimerRef.current = timer
       void SLOT_CHIMES[slot]().then((scheduled) => {
-        if (!scheduled && chimeTimerRef.current !== null) {
-          window.clearTimeout(chimeTimerRef.current)
+        if (!scheduled && chimeTimerRef.current === timer) {
+          window.clearTimeout(timer)
           chimeTimerRef.current = null
           setActiveSlot((current) => (current === activeId ? null : current))
         }
@@ -151,7 +155,7 @@ export function PlanView({
 }: {
   plan: Plan
   activeSlot: string | null
-  onPlaySlot: (medicineIndex: number, slot: PlanSlot, path: string | null) => void
+  onPlaySlot: (medicineIndex: number, slot: PlaybackSlot, path: string | null) => void
 }) {
   return (
     <main data-testid="patient-plan" style={page}>
@@ -164,9 +168,14 @@ export function PlanView({
             </header>
 
             {drug.as_needed ? (
-              <div style={asNeededRow}>
+              <button
+                type="button"
+                aria-label="as needed dose"
+                onClick={() => onPlaySlot(index, 'as_needed', drug.audio.as_needed ?? null)}
+                style={{ ...slotButton, ...(activeSlot === `${plan.plan_id}-${index}-as_needed` ? activeRing : {}) }}
+              >
                 <AsNeededIcon size={48} />
-              </div>
+              </button>
             ) : (
               <div style={slotGrid}>
                 {PLAN_SLOTS.map((slot) => {
@@ -311,13 +320,6 @@ const activeRing = {
 
 const doseDisplay = {
   height: 28,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-}
-
-const asNeededRow = {
-  minHeight: 76,
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',

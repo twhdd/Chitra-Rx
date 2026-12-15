@@ -10,7 +10,8 @@ import {
   parsePlanResponse,
   parseReadbackResponse,
 } from '../src/validation.ts'
-import type { ConfirmedDrug } from '../src/types.ts'
+import type { ConfirmedDrug, Plan } from '../src/types.ts'
+import { asNeededAudio } from './fixtures/as-needed-audio.ts'
 
 const fixturesDir = resolve(dirname(fileURLToPath(import.meta.url)), '../../fixtures')
 
@@ -41,6 +42,18 @@ test('validates the canonical plan request and keeps SOS slots wholly null', () 
   assert.ok(statelessAsNeeded)
   assert.equal(statelessAsNeeded.slots, null)
   assert.deepEqual(request.drugs[1].slots, { morning: 0, noon: 0, night: 0.5 })
+})
+
+test('only accepts a local as-needed clip on an as-needed medicine', () => {
+  const plan = fixture('plan.json') as Plan
+  plan.drugs[2].audio = { ...asNeededAudio }
+  assert.deepEqual(parsePlanResponse(plan).drugs[2].audio, asNeededAudio)
+
+  plan.drugs[0].audio.as_needed = asNeededAudio.as_needed
+  assert.throws(() => parsePlanResponse(plan), /drugs\[0\]\.audio\.as_needed/)
+  plan.drugs[0].audio.as_needed = null
+  plan.drugs[2].audio.as_needed = 'https://example.test/cetirizine.mp3'
+  assert.throws(() => parsePlanResponse(plan), /drugs\[2\]\.audio\.as_needed/)
 })
 
 test('rejects QID and STAT flags, unreadable fixed fields, and invalid SOS schedules', () => {

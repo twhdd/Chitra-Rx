@@ -9,7 +9,7 @@ export type LanguageCode = 'ta' | 'hi' | 'en'
 export type MarkerColour = 'blue' | 'orange' | 'black' | 'yellow' | 'pink'
 export type MarkerShape = 'circle' | 'square' | 'triangle' | 'star' | 'diamond'
 export type Slots = Record<SlotKey, number>
-export type PlanAudio = Record<SlotKey, string | null>
+export type PlanAudio = Record<SlotKey, string | null> & { as_needed?: string | null }
 
 export interface Confidence {
   name: number

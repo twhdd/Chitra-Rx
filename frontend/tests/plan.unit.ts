@@ -4,6 +4,8 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { parseVerifiedPlan } from '../src/validation.ts'
+import type { Plan } from '../src/types.ts'
+import { asNeededAudio } from './fixtures/as-needed-audio.ts'
 
 const fixturesDir = resolve(dirname(fileURLToPath(import.meta.url)), '../../fixtures')
 
@@ -33,6 +35,24 @@ test('fails closed for missing, unverified, or non-pharmacist plan provenance', 
   const missingSource = { ...plan }
   delete missingSource.source
   assert.throws(() => parseVerifiedPlan(missingSource), /plan.source/)
+})
+
+test('preserves absent and null as-needed audio on both medication schedules', () => {
+  const plan = fixture('plan.json') as Plan
+  for (const drug of plan.drugs) delete drug.audio.as_needed
+  for (const drug of parseVerifiedPlan(plan).drugs) {
+    assert.equal(Object.hasOwn(drug.audio, 'as_needed'), false)
+  }
+  for (const drug of plan.drugs) drug.audio.as_needed = null
+  for (const drug of parseVerifiedPlan(plan).drugs) assert.equal(drug.audio.as_needed, null)
+})
+
+test('a verified SOS medicine can have an as-needed clip only', () => {
+  const plan = fixture('plan.json') as Plan
+  plan.drugs[2].audio = { ...asNeededAudio }
+  assert.deepEqual(parseVerifiedPlan(plan).drugs[2].audio, asNeededAudio)
+  plan.drugs[2].audio.night = '/audio/night.mp3'
+  assert.throws(() => parseVerifiedPlan(plan), /drugs\[2\]\.audio\.night/)
 })
 
 test('rejects SOS zero slots and invalid fixed-schedule dose sets', () => {

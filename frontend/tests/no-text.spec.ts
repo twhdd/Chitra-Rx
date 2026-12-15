@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { asNeededAudio } from './fixtures/as-needed-audio.ts'
 
 const TINY_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
@@ -87,7 +88,7 @@ const verifiedPlan = {
       notes: '',
       marker_colour: 'blue',
       marker_shape: 'circle',
-      audio: { morning: null, noon: null, night: null },
+      audio: asNeededAudio,
     },
     {
       name: 'Metformin',
@@ -132,6 +133,14 @@ test('direct patient-plan navigation and refresh load only verified pharmacist p
   await page.goto('/plan/plan-e2e-001')
   await expect(page.getByTestId('patient-plan').locator('article')).toHaveCount(2)
   await assertZeroTextInPatientPlan(page)
+
+  const clipUrl = `**/api${asNeededAudio.as_needed}`
+  await page.route(clipUrl, (route) => route.fulfill({ status: 404, body: '' }))
+  const button = page.getByRole('button', { name: 'as needed dose' })
+  await Promise.all([page.waitForResponse(clipUrl), button.click()])
+  await expect(button).toHaveCSS('outline-width', '4px')
+  await assertZeroTextInPatientPlan(page)
+  await expect(button).not.toHaveCSS('outline-width', '4px')
 
   await page.reload()
   await expect(page.getByTestId('patient-plan').locator('article')).toHaveCount(2)

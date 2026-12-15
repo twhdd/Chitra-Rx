@@ -319,13 +319,17 @@ function parsePlanDrug(value: unknown, index: number): PlanDrug {
     invalid(`${path}.slots`)
   }
   if (!isRecord(value.audio)) invalid(`${path}.audio`)
-  exactKeys(value.audio, PLAN_SLOTS, [], `${path}.audio`)
+  exactKeys(value.audio, PLAN_SLOTS, ['as_needed'], `${path}.audio`)
   const audio = {} as PlanAudio
   for (const slot of PLAN_SLOTS) {
     audio[slot] = parseAudio(value.audio[slot], `${path}.audio.${slot}`)
     if ((value.as_needed || (slots && slots[slot] === 0)) && audio[slot] !== null) {
       invalid(`${path}.audio.${slot}`)
     }
+  }
+  if (Object.hasOwn(value.audio, 'as_needed')) {
+    audio.as_needed = parseAudio(value.audio.as_needed, `${path}.audio.as_needed`)
+    if (!value.as_needed && audio.as_needed !== null) invalid(`${path}.audio.as_needed`)
   }
   if (value.confidence !== undefined) parseConfidence(value.confidence, `${path}.confidence`)
 

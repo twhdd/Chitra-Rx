@@ -92,6 +92,9 @@ export const playMorning = () =>
 /** One sustained note: E5. */
 export const playNoon = () => play([{ hz: 659.25, start: 0, seconds: 1.2 }]);
 
+/** One level, midrange note for an unscheduled dose. */
+export const playAsNeeded = () => play([{ hz: 392, start: 0, seconds: 1.2 }]);
+
 /** Two falling notes, lower than the morning pair: A4 then E4. */
 export const playNight = () =>
   play([

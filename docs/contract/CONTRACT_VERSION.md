@@ -39,6 +39,7 @@ The project lead approved the following on 15 Dec 2026, in the working session w
 | C6 | `days: null` on an as-needed medicine is not added to `needs_review`. | Appendix B lists missing duration only for scheduled medicines; `/plan` allows it. |
 | C7 | Id format: 8 to 64 characters from `A-Z a-z 0-9 _ -` (the reference backend issues UUID v4). Audio paths are `/audio/<name>.mp3`. | Fixtures and clients need a testable format. |
 | C8 | Slot values are in steps of 0.5 (SRS says "halves allowed"). Response code for a created plan is 200. 413 and 415 for uploads, with a 10 MiB reference limit. | The SRS gives no codes or increment. |
+| C9 | An unreadable duration marker (punctuation only, e.g. `x ?`) leaves `slots` as read and sets only `days` to `null`, with `drugs[i].days` in `needs_review`. Any unrecognized letter or digit token that affects dosing interpretation still makes `slots` null. | The Amoxicillin fixture (`1-1-1 x ?`) keeps its 1-1-1 schedule; A2 and FR-21 pointed two ways. Approved by the project lead on 15 Dec 2026, unlike C1 to C8. |
 
 ## Not frozen
 

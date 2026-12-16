@@ -24,7 +24,10 @@ ELEVENLABS_VOICE_HI=...
 ELEVENLABS_VOICE_EN=...
 ELEVENLABS_MODEL=eleven_multilingual_v2
 DEMO_MODE=0
+LOCAL_QWEN_ENABLED=1
 ```
+
+`LOCAL_QWEN_ENABLED=1` needs the local model ([LOCAL_QWEN.md](LOCAL_QWEN.md)); use `0` without it.
 
 `GEMINI_MODEL` must be a model your key can use: `gemini-2.5-flash` is retired for new keys.
 Keys that have been pasted into chat or a document should be rotated before a public demo.
@@ -46,29 +49,38 @@ answer 503 when busy: the app then shows an error and you can retry.
 Offline demo finds its answer by the SHA-256 of the exact file bytes. The frontend normally re-encodes photos to JPEG,
 which would change the bytes and return 404, so `VITE_DEMO_MODE=1` sends the original file untouched.
 
-## 3. Start it (two terminals)
+## 3. Start it (three terminals; two with `LOCAL_QWEN_ENABLED=0`)
 
-Terminal 1, backend (port 8000):
+Terminal 1, local Qwen (port 8080). Start it first and wait for `listening on http://127.0.0.1:8080`:
+
+```powershell
+C:\chitra-llm\start-chitra-llm.ps1
+```
+
+It only takes part in live mode: demo mode returns saved answers and never calls it. If it is not running, the app
+works without the second check and only the backend log says so.
+
+Terminal 2, backend (port 8000):
 
 ```powershell
 cd backend
 ..\.venv\Scripts\python -m uvicorn app.main:app --port 8000
 ```
 
-Terminal 2, frontend (Vite dev server, proxies `/api` to port 8000):
+Terminal 3, frontend (Vite dev server, proxies `/api` to port 8000):
 
 ```powershell
 cd frontend
 npm run dev
 ```
 
-For the offline demo use `$env:VITE_DEMO_MODE="1"; npm run dev` in terminal 2 and `DEMO_MODE=1` in `backend\.env`
+For the offline demo use `$env:VITE_DEMO_MODE="1"; npm run dev` in terminal 3 and `DEMO_MODE=1` in `backend\.env`
 (restart the backend after editing `.env`). Open the address Vite prints (normally http://localhost:5173).
 
 ## 4. Check it works before presenting (2 minutes)
 
 ```powershell
-cd backend; ..\.venv\Scripts\python -m pytest -q; cd ..    # 213 tests (run from backend\)
+cd backend; ..\.venv\Scripts\python -m pytest -q; cd ..    # 277 passed, 2 skipped; mocked, no model needed (run from backend\)
 .\.venv\Scripts\python docs\contract\validate_contract.py   # contract validator, exit code 0
 cd frontend; npm run build; npm test; npx playwright test   # build, 19 unit tests, 4 browser tests
 ```
@@ -135,4 +147,4 @@ instructions. A patient who photographs their own prescription never gets a plan
 - Extractions live in memory: restarting the backend invalidates open sessions (BE-05). Plans are saved as files in `backend\data`.
 - There is no CORS or production reverse proxy: this setup relies on the Vite `/api` proxy (BE-06).
 - No offline/PWA support for audio yet.
-- The optional trained model is not wired in; extraction uses Gemini plus the shorthand rules.
+- The trained model is a second opinion only and can miss a wrong draft; see [LOCAL_QWEN.md](LOCAL_QWEN.md).

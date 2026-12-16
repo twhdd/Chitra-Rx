@@ -1,4 +1,4 @@
-"""Kaggle-hosted Qwen: client behaviour and the cross-check. All HTTP is mocked; no Kaggle notebook is needed."""
+"""Local llama.cpp Qwen: client behaviour and the cross-check. All HTTP is mocked; no model server is needed."""
 import json
 from pathlib import Path
 
@@ -8,7 +8,7 @@ import pytest
 from app import qwen, review
 
 FIXTURE_REQUEST = Path(__file__).resolve().parents[2] / "fixtures" / "plan_request.json"
-URL = "https://example-tunnel.trycloudflare.com"
+URL = "http://127.0.0.1:8080/v1"
 DRUG = {"name": "Paracetamol", "strength": "500 mg", "form": "tablet", "sig_text": "1-0-1 AC x 5d",
         "slots": {"morning": 1, "noon": 0, "night": 1}, "food": "before", "days": 5,
         "as_needed": False, "flags": []}
@@ -18,9 +18,7 @@ GOOD_PLAN = {"drug_name": "Paracetamol", "form": "tablet", "morning": 1.0, "noon
 
 @pytest.fixture(autouse=True)
 def configured(monkeypatch):
-    monkeypatch.setenv("KAGGLE_QWEN_URL", URL)
-    monkeypatch.setenv("KAGGLE_QWEN_MAX_RETRIES", "1")
-    monkeypatch.setattr(qwen, "_sleep", lambda s: None)
+    monkeypatch.setenv("LOCAL_QWEN_ENABLED", "1")
     qwen.reset()
     yield
     qwen.reset()
@@ -37,99 +35,109 @@ def serve(monkeypatch, handler):
     return calls
 
 
+def chat(content, finish_reason="stop"):
+    return httpx.Response(200, json={"object": "chat.completion", "choices": [
+        {"index": 0, "finish_reason": finish_reason, "message": {"role": "assistant", "content": content}}]})
+
+
 def reply(text):
-    return lambda request: httpx.Response(200, json={"output_text": text})
+    return lambda request: chat(text)
+
+
+def raising(error):
+    def handler(request):
+        raise error
+    return handler
 
 
 # ---- connectivity ----
 
-def test_success_sends_the_generate_contract(monkeypatch):
-    calls = serve(monkeypatch, reply("hello"))
-    assert qwen.generate("be brief", "hi", 50) == "hello"
-    assert calls == [{"instructions": "be brief", "input": "hi", "max_new_tokens": 50}]
-
-
-def test_url_comes_from_the_environment_only(monkeypatch):
+def test_sends_an_openai_chat_completion_and_returns_the_assistant_content(monkeypatch):
     seen = []
-    serve(monkeypatch, lambda r: seen.append(str(r.url)) or httpx.Response(200, json={"output_text": "x"}))
+    calls = serve(monkeypatch, lambda r: seen.append(str(r.url)) or chat("hello"))
+    assert qwen.generate("be brief", "hi", 50) == "hello"
+    assert seen == [URL + "/chat/completions"]
+    assert calls == [{"model": "local-qwen",
+                      "messages": [{"role": "system", "content": "be brief"}, {"role": "user", "content": "hi"}],
+                      "max_tokens": 50, "temperature": 0,
+                      "chat_template_kwargs": {"enable_thinking": False}}]
+
+
+def test_cross_check_sends_the_training_system_prompt_and_a_json_user_message(monkeypatch):
+    calls = serve(monkeypatch, reply(json.dumps(GOOD_PLAN)))
+    qwen.cross_check(DRUG)
+    system, user = calls[0]["messages"]
+    trained = json.loads(open(FIXTURE_REQUEST.parents[1] / "dataset" / "train.jsonl", encoding="utf-8").readline())
+    assert system == trained["messages"][0]
+    assert set(json.loads(user["content"])) == {"raw_ocr_line", "gemini_extraction", "shorthand_draft"}
+
+
+def test_base_url_and_model_come_from_the_environment(monkeypatch):
+    seen = []
+    calls = serve(monkeypatch, lambda r: seen.append(str(r.url)) or chat("x"))
+    monkeypatch.setenv("LOCAL_QWEN_BASE_URL", "http://127.0.0.1:9999/v1/")
+    monkeypatch.setenv("LOCAL_QWEN_MODEL", "other")
     qwen.generate("a", "b")
-    monkeypatch.setenv("KAGGLE_QWEN_URL", "https://new-tunnel.trycloudflare.com/")
-    qwen.reset()
+    assert seen == ["http://127.0.0.1:9999/v1/chat/completions"] and calls[0]["model"] == "other"
+
+
+@pytest.mark.parametrize("value,expected", [(None, 15.0), ("7", 7.0), ("junk", 15.0)])
+def test_timeout_is_configurable(monkeypatch, value, expected):
+    seen = []
+    serve(monkeypatch, lambda r: seen.append(r.extensions["timeout"]["read"]) or chat("x"))
+    if value is not None:
+        monkeypatch.setenv("LOCAL_QWEN_TIMEOUT", value)
     qwen.generate("a", "b")
-    assert seen == [URL + "/generate", "https://new-tunnel.trycloudflare.com/generate"]
+    assert seen == [expected]
 
 
 @pytest.mark.parametrize("handler,expected", [
-    (lambda r: (_ for _ in ()).throw(httpx.ConnectError("refused")), qwen.QwenUnavailable),
-    (lambda r: (_ for _ in ()).throw(httpx.ReadTimeout("slow")), qwen.QwenUnavailable),
-    (lambda r: httpx.Response(503, text="tunnel down"), qwen.QwenUnavailable),
+    (raising(httpx.ConnectError("refused")), qwen.QwenUnavailable),
+    (raising(httpx.ReadTimeout("slow")), qwen.QwenUnavailable),
+    (lambda r: httpx.Response(503, text="loading model"), qwen.QwenUnavailable),
     (lambda r: httpx.Response(404, text="nope"), qwen.QwenUnavailable),
-    (lambda r: httpx.Response(422, text="bad request"), qwen.QwenUnavailable),
     (lambda r: httpx.Response(500, text="boom"), qwen.QwenUnavailable),
     (lambda r: httpx.Response(200, text="not json"), qwen.QwenBadResponse),
     (lambda r: httpx.Response(200, json=["list"]), qwen.QwenBadResponse),
-    (lambda r: httpx.Response(200, json={"other": "x"}), qwen.QwenBadResponse),
-    (lambda r: httpx.Response(200, json={"output_text": ""}), qwen.QwenBadResponse),
-    (lambda r: httpx.Response(200, json={"output_text": "   "}), qwen.QwenBadResponse),
-    (lambda r: httpx.Response(200, json={"output_text": 5}), qwen.QwenBadResponse),
+    (lambda r: httpx.Response(200, json={"choices": []}), qwen.QwenBadResponse),
+    (lambda r: httpx.Response(200, json={"choices": [{}]}), qwen.QwenBadResponse),
+    (lambda r: chat(""), qwen.QwenBadResponse),
+    (lambda r: chat("   "), qwen.QwenBadResponse),
+    (lambda r: chat(None), qwen.QwenBadResponse),
+    (lambda r: chat(5), qwen.QwenBadResponse),
+    (lambda r: chat('{"morning"', finish_reason="length"), qwen.QwenBadResponse),
 ])
-def test_every_failure_is_a_controlled_error(monkeypatch, handler, expected):
-    serve(monkeypatch, handler)
+def test_every_failure_is_a_controlled_error_without_a_retry(monkeypatch, handler, expected):
+    calls = serve(monkeypatch, handler)
     with pytest.raises(expected):
-        qwen.generate("a", "b")
-
-
-def test_transient_failures_are_retried_a_limited_number_of_times(monkeypatch):
-    state = {"n": 0}
-
-    def flaky(request):
-        state["n"] += 1
-        return httpx.Response(503) if state["n"] == 1 else httpx.Response(200, json={"output_text": "ok"})
-    serve(monkeypatch, flaky)
-    assert qwen.generate("a", "b") == "ok" and state["n"] == 2
-
-
-def test_permanent_errors_are_not_retried(monkeypatch):
-    calls = serve(monkeypatch, lambda r: httpx.Response(422))
-    with pytest.raises(qwen.QwenUnavailable):
         qwen.generate("a", "b")
     assert len(calls) == 1
 
 
-def test_retries_stop_at_the_limit(monkeypatch):
+def test_after_a_failure_the_server_is_skipped_for_a_cooldown(monkeypatch):
     calls = serve(monkeypatch, lambda r: httpx.Response(503))
-    with pytest.raises(qwen.QwenUnavailable):
-        qwen.generate("a", "b")
-    assert len(calls) == 2  # one try plus KAGGLE_QWEN_MAX_RETRIES=1
+    for _ in range(2):
+        with pytest.raises(qwen.QwenUnavailable):
+            qwen.generate("a", "b")
+    assert len(calls) == 1
 
 
-def test_after_a_failure_the_service_is_skipped_for_a_cooldown(monkeypatch):
-    calls = serve(monkeypatch, lambda r: httpx.Response(503))
-    with pytest.raises(qwen.QwenUnavailable):
-        qwen.generate("a", "b")
-    before = len(calls)
-    with pytest.raises(qwen.QwenUnavailable):
-        qwen.generate("a", "b")
-    assert len(calls) == before
+def test_a_bad_answer_does_not_stop_the_next_medicine_being_checked(monkeypatch):
+    calls = serve(monkeypatch, reply(""))
+    assert [qwen.cross_check(DRUG).outcome for _ in range(2)] == ["invalid", "invalid"] and len(calls) == 2
 
 
-@pytest.mark.parametrize("env", [{"KAGGLE_QWEN_URL": ""}, {"KAGGLE_QWEN_ENABLED": "false"}])
-def test_disabled_or_unconfigured_makes_no_request(monkeypatch, env):
+@pytest.mark.parametrize("value", [None, "", "0", "false"])
+def test_disabled_makes_no_request(monkeypatch, value):
     calls = serve(monkeypatch, reply("x"))
-    for key, value in env.items():
-        monkeypatch.setenv(key, value)
+    if value is None:
+        monkeypatch.delenv("LOCAL_QWEN_ENABLED")
+    else:
+        monkeypatch.setenv("LOCAL_QWEN_ENABLED", value)
     assert not qwen.enabled()
     with pytest.raises(qwen.QwenUnavailable):
         qwen.generate("a", "b")
-    assert calls == []
-
-
-def test_status_reports_what_was_actually_observed(monkeypatch):
-    assert qwen.status()["last_result"] is None  # configured is not the same as reachable
-    serve(monkeypatch, reply("x"))
-    qwen.generate("a", "b")
-    assert qwen.status() == {"enabled": True, "configured": True, "last_result": "ok"}
-    assert URL not in json.dumps(qwen.status())
+    assert qwen.cross_check(DRUG).outcome == "skipped" and calls == []
 
 
 # ---- the cross-check ----
@@ -196,7 +204,7 @@ def test_unavailable_qwen_adds_no_flags(monkeypatch):
 def test_only_the_dosing_text_is_sent_and_the_draft_is_the_deterministic_result(monkeypatch):
     calls = serve(monkeypatch, plan_reply())
     qwen.cross_check({**DRUG, "notes": "patient John Doe", "confidence": {"name": 1}})
-    sent = json.loads(calls[0]["input"])
+    sent = json.loads(calls[0]["messages"][1]["content"])
     assert set(sent) == {"raw_ocr_line", "gemini_extraction", "shorthand_draft"}
     assert "John" not in json.dumps(calls[0])
     assert sent["shorthand_draft"] == {**GOOD_PLAN, "needs_review": False, "review_reason": ""}
@@ -210,6 +218,13 @@ def test_only_the_dosing_text_is_sent_and_the_draft_is_the_deterministic_result(
 def test_nothing_to_compare_means_no_request(monkeypatch, drug):
     calls = serve(monkeypatch, plan_reply())
     assert qwen.cross_check(drug).outcome == "skipped" and calls == []
+
+
+@pytest.mark.parametrize("changes,fields", [
+    ({"form": "syrup"}, {"form"}), ({"drug_name": "Ibuprofen"}, {"name"}), ({"drug_name": " paracetamol "}, set()),
+])
+def test_a_different_form_or_name_is_flagged(monkeypatch, changes, fields):
+    assert check(monkeypatch, plan_reply(**changes)).fields == fields
 
 
 # ---- inside the review pipeline ----
@@ -240,7 +255,7 @@ def test_qwen_agreement_leaves_a_clean_drug_unflagged(monkeypatch):
 def test_qwen_down_leaves_the_deterministic_result_and_flags_untouched(monkeypatch):
     serve(monkeypatch, lambda r: httpx.Response(503))
     with_qwen = review.review_extraction([RAW])
-    monkeypatch.setenv("KAGGLE_QWEN_ENABLED", "false")
+    monkeypatch.setenv("LOCAL_QWEN_ENABLED", "0")
     assert with_qwen == review.review_extraction([RAW])
 
 

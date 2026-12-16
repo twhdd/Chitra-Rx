@@ -4,7 +4,7 @@ A photo-to-pictogram medication coach for patients who can't read. A photo of a 
 
 Built for **Unscripted 2026**, the HealthTech Buildathon at VIT Chennai, Track 02: *Care for Patients Who Can't Read*.
 
-> **Status (16 Dec):** frontend and backend are integrated and run locally. The sections below the quick start describe the design; some of it (PWA, Firebase, hosting, the Patient Mode sample plan) may not be built. The trained model is optional and reached over Kaggle, see [docs/MODEL.md](docs/MODEL.md).
+> **Status (16 Dec):** frontend and backend are integrated and run locally. The sections below the quick start describe the design; some of it (PWA, Firebase, hosting, the Patient Mode sample plan) may not be built. The trained model is optional and runs locally with llama.cpp, see [docs/LOCAL_QWEN.md](docs/LOCAL_QWEN.md).
 
 ## Quick start (Windows PowerShell)
 

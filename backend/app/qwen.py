@@ -1,16 +1,15 @@
-"""Client for the fine-tuned Qwen validator hosted on a Kaggle notebook (POST /generate), and the cross-check.
+"""Client for the fine-tuned Qwen validator served locally by llama.cpp, and the cross-check.
 
 Qwen is a second opinion only. The deterministic shorthand parser stays authoritative: a disagreement adds a
 needs_review path, and nothing here ever changes a dose, clears a flag or approves a plan.
 
-Server contract (checked against the live endpoint): POST /generate with
-{"instructions", "input", "max_new_tokens"} returns {"output_text"}. No authentication and no health route exist.
-Settings, all read at call time so a new tunnel URL needs only an environment change:
-  KAGGLE_QWEN_URL          base URL of the tunnel (required to enable)
-  KAGGLE_QWEN_ENABLED      "false" switches it off even when the URL is set
-  KAGGLE_QWEN_TIMEOUT      seconds per request (default 60)
-  KAGGLE_QWEN_MAX_RETRIES  extra tries after a transient failure (default 1)
-  KAGGLE_QWEN_COOLDOWN     seconds to skip a service that just failed (default 30)
+Server: llama-server's OpenAI-compatible POST /v1/chat/completions (see docs/LOCAL_QWEN.md).
+Settings, all read at call time:
+  LOCAL_QWEN_ENABLED    "1" switches the cross-check on (off when unset)
+  LOCAL_QWEN_BASE_URL   default http://127.0.0.1:8080/v1
+  LOCAL_QWEN_MODEL      model name sent in the request (default local-qwen)
+  LOCAL_QWEN_TIMEOUT    seconds per request (default 15; the browser gives up on /extract after 60)
+  LOCAL_QWEN_COOLDOWN   seconds to skip a server that just failed (default 30)
 """
 import json
 import logging
@@ -32,7 +31,7 @@ INSTRUCTIONS = (
     "shorthand_draft. Output valid MedicinePlan JSON only. Never guess unclear doses—set unclear fields to "
     "null and needs_review to true."
 )
-TRANSIENT_STATUS = {502, 503, 504}
+DEFAULT_BASE_URL = "http://127.0.0.1:8080/v1"
 MEAL = {"before": "before_food", "after": "after_food", "any": "anytime"}
 SLOTS = ("morning", "noon", "night")
 
@@ -40,8 +39,7 @@ _transport: httpx.BaseTransport | None = None  # tests inject a mock here
 _lock = threading.Lock()
 _clients: dict[tuple, httpx.Client] = {}
 _down_until = 0.0
-_last_result: str | None = None
-_sleep = time.sleep
+_one_at_a_time = threading.Lock()  # one GPU: a second request waits here, not inside its own timeout
 
 
 class QwenError(Exception):
@@ -53,7 +51,7 @@ class QwenUnavailable(QwenError):
 
 
 class QwenBadResponse(QwenError):
-    """The server answered, but not with the documented {"output_text": "<non-empty string>"}."""
+    """The server answered, but without a complete, non-empty assistant message."""
 
 
 def _number(name: str, default: float) -> float:
@@ -64,76 +62,68 @@ def _number(name: str, default: float) -> float:
 
 
 def enabled() -> bool:
-    url = os.environ.get("KAGGLE_QWEN_URL", "").strip()
-    return bool(url) and os.environ.get("KAGGLE_QWEN_ENABLED", "true").strip().lower() not in {"0", "false", "no", "off"}
+    return os.environ.get("LOCAL_QWEN_ENABLED", "").strip().lower() in {"1", "true", "yes", "on"}
 
 
 def reset() -> None:
-    """Forget cached clients and the failure cooldown (tests, and after changing the URL by hand)."""
-    global _down_until, _last_result
+    """Forget cached clients and the failure cooldown (tests)."""
+    global _down_until
     with _lock:
         for client in _clients.values():
             client.close()
         _clients.clear()
         _down_until = 0.0
-        _last_result = None
-
-
-def status() -> dict:
-    """Safe to show: no URL, no secrets, no error text. last_result is what was actually observed."""
-    return {"enabled": enabled(), "configured": bool(os.environ.get("KAGGLE_QWEN_URL", "").strip()),
-            "last_result": _last_result}
 
 
 def _client(url: str, timeout: float) -> httpx.Client:
     key = (url, timeout, _transport)
     with _lock:
         if key not in _clients:
-            _clients[key] = httpx.Client(base_url=url, timeout=timeout, transport=_transport)
+            # trust_env=False: a system proxy must never see a request meant for this machine
+            _clients[key] = httpx.Client(base_url=url, timeout=timeout, transport=_transport, trust_env=False)
         return _clients[key]
 
 
-def _fail(reason: str, error_class: type[QwenError] = QwenUnavailable) -> QwenError:
-    global _down_until, _last_result
-    _last_result = "failed"
-    _down_until = time.monotonic() + _number("KAGGLE_QWEN_COOLDOWN", 30)
+def _unavailable(reason: str) -> QwenUnavailable:
+    global _down_until
+    _down_until = time.monotonic() + _number("LOCAL_QWEN_COOLDOWN", 30)
     logger.warning("Qwen cross-check unavailable: %s", reason)
-    return error_class(reason)
+    return QwenUnavailable(reason)
+
+
+def _bad_response(reason: str) -> QwenBadResponse:
+    logger.warning("Qwen cross-check got a bad response: %s", reason)
+    return QwenBadResponse(reason)
 
 
 def generate(instructions: str, input_text: str, max_new_tokens: int = 300) -> str:
-    """One call to the Kaggle server. Raises QwenUnavailable or QwenBadResponse, never anything else."""
-    global _last_result
+    """One chat completion, no retries. Raises QwenUnavailable or QwenBadResponse, never anything else."""
     if not enabled():
-        raise QwenUnavailable("disabled or not configured")
-    if time.monotonic() < _down_until:
-        raise QwenUnavailable("recently failed; skipping until the cooldown ends")
-    url = os.environ["KAGGLE_QWEN_URL"].strip().rstrip("/")
-    client = _client(url, _number("KAGGLE_QWEN_TIMEOUT", 60))
-    body = {"instructions": instructions, "input": input_text, "max_new_tokens": max_new_tokens}
-    attempts = 1 + max(0, int(_number("KAGGLE_QWEN_MAX_RETRIES", 1)))
-    for attempt in range(1, attempts + 1):
+        raise QwenUnavailable("disabled")
+    url = os.environ.get("LOCAL_QWEN_BASE_URL", "").strip().rstrip("/") or DEFAULT_BASE_URL
+    body = {"model": os.environ.get("LOCAL_QWEN_MODEL", "").strip() or "local-qwen",
+            "messages": [{"role": "system", "content": instructions}, {"role": "user", "content": input_text}],
+            "max_tokens": max_new_tokens, "temperature": 0,
+            "chat_template_kwargs": {"enable_thinking": False}}  # trained on answers without reasoning
+    with _one_at_a_time:
+        if time.monotonic() < _down_until:
+            raise QwenUnavailable("recently failed; skipping until the cooldown ends")
         try:
-            response = client.post("/generate", json=body)
-        except httpx.TransportError as error:  # connection refused, timeout, DNS, TLS
-            if attempt < attempts:
-                _sleep(0.5 * attempt)
-                continue
-            raise _fail(f"{type(error).__name__}") from error
-        if response.status_code in TRANSIENT_STATUS and attempt < attempts:
-            _sleep(0.5 * attempt)
-            continue
-        if response.status_code != 200:
-            raise _fail(f"HTTP {response.status_code}")
-        try:
-            output = response.json()["output_text"]
-        except (ValueError, KeyError, TypeError) as error:
-            raise _fail("response was not the documented JSON", QwenBadResponse) from error
-        if not isinstance(output, str) or not output.strip():
-            raise _fail("output_text was missing or empty", QwenBadResponse)
-        _last_result = "ok"
-        return output
-    raise _fail("no attempt completed")  # unreachable; keeps the type checker honest
+            response = _client(url, _number("LOCAL_QWEN_TIMEOUT", 15)).post("/chat/completions", json=body)
+        except (httpx.HTTPError, httpx.InvalidURL) as error:  # refused, timeout, bad base URL
+            raise _unavailable(type(error).__name__) from error
+    if response.status_code != 200:
+        raise _unavailable(f"HTTP {response.status_code}")
+    try:
+        choice = response.json()["choices"][0]
+        content, finish = choice["message"]["content"], choice.get("finish_reason")
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
+        raise _bad_response("not a chat completion") from error
+    if finish == "length":
+        raise _bad_response("answer was cut off")
+    if not isinstance(content, str) or not content.strip():
+        raise _bad_response("empty answer")
+    return content
 
 
 # ---- the cross-check ----
@@ -141,7 +131,7 @@ def generate(instructions: str, input_text: str, max_new_tokens: int = 300) -> s
 class QwenPlan(BaseModel):
     """The model's MedicinePlan answer. Strict: nothing is coerced and unexpected fields are rejected."""
     model_config = ConfigDict(extra="forbid", strict=True)
-    drug_name: str | None = None  # echoed back, never compared
+    drug_name: str | None = None
     form: str | None = None  # null when the prescription does not say tablet/capsule
     morning: float | None = Field(default=None, ge=0, le=4)
     noon: float | None = Field(default=None, ge=0, le=4)
@@ -171,8 +161,17 @@ def _deterministic_plan(drug: dict) -> dict:
             "needs_review": False, "review_reason": ""}
 
 
+def _differs(read: str | None, answered: str | None) -> bool:
+    """Only two stated values can disagree: the model echoes null for what was never read."""
+    return bool(read and answered) and " ".join(read.split()).casefold() != " ".join(answered.split()).casefold()
+
+
 def _disagreements(drug: dict, plan: QwenPlan) -> set:
     fields = set()
+    if _differs(drug.get("name"), plan.drug_name):
+        fields.add("name")
+    if _differs(drug.get("form"), plan.form):
+        fields.add("form")
     # plan.needs_review is the model's free-form opinion (often clinical commentary); only differing values count
     if any(getattr(plan, s) is None or abs(getattr(plan, s) - drug["slots"][s]) > 1e-9 for s in SLOTS):
         fields.add("slots")

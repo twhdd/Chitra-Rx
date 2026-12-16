@@ -121,7 +121,7 @@ def _review_drug(raw: dict, index: int) -> tuple[dict, set[str]]:
     for field in ("slots", "food", "days", "form"):
         if prediction and field in prediction and prediction[field] != drug[field]:
             review.add(field)
-    # Kaggle-hosted Qwen is a second opinion: it can add flags, never change a value or clear a flag.
+    # The local Qwen model is a second opinion: it can add flags, never change a value or clear a flag.
     review |= qwen.cross_check(drug).fields
 
     ExtractedDrug.model_validate(drug)

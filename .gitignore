@@ -15,3 +15,7 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .venv/
+
+# trained adapter and other model weights (kept on disk, not in git)
+model/*.tgz
+model/adapter/

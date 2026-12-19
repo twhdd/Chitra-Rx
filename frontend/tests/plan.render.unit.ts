@@ -6,6 +6,7 @@ import { Children, createElement, isValidElement, type ReactElement, type ReactN
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer, type ViteDevServer } from 'vite'
 import type { Plan, PlanSlot } from '../src/types.ts'
+import { PLAN_LABELS } from '../src/planLabels.ts'
 import { asNeededAudio } from './fixtures/as-needed-audio.ts'
 
 type PlanViewProps = {
@@ -99,7 +100,7 @@ test('keeps empty slots visible but faint and renders half doses, food, and dura
 
 function findAsNeededButton(node: ReactNode): (() => void) | undefined {
   if (!isValidElement<{ 'aria-label'?: string; children?: ReactNode; onClick?: () => void }>(node)) return
-  if (node.type === 'button' && node.props['aria-label'] === 'as needed dose') return node.props.onClick
+  if (node.type === 'button' && node.props['aria-label'] === PLAN_LABELS.ta.as_needed) return node.props.onClick
   for (const child of Children.toArray(node.props.children)) {
     const handler = findAsNeededButton(child)
     if (handler) return handler
@@ -117,7 +118,10 @@ test('the icon-only as-needed button plays its medicine and clip', (t) => {
   })])
   const onPlaySlot = t.mock.fn()
   const view = PlanView({ plan, activeSlot: null, onPlaySlot })
-  assert.match(renderToStaticMarkup(view), /<button[^>]*aria-label="as needed dose"[^>]*><svg[^>]*viewBox="0 0 64 64"/)
+  assert.match(
+    renderToStaticMarkup(view),
+    new RegExp(`<button[^>]*aria-label="${PLAN_LABELS.ta.as_needed}"[^>]*><svg[^>]*viewBox="0 0 64 64"`),
+  )
   const tap = findAsNeededButton(view)
   assert.ok(tap)
   tap()
@@ -137,4 +141,16 @@ test('keeps all five marker silhouettes distinct for grayscale viewing', () => {
 
   assert.equal(silhouettes.length, 5)
   assert.equal(new Set(silhouettes).size, 5)
+})
+
+test('names the plan and every dose button in the plan language without painting any text', () => {
+  for (const language of ['ta', 'hi', 'en'] as const) {
+    const markup = renderPlan({ ...patientPlan(), language })
+    const labels = PLAN_LABELS[language]
+    assert.match(markup, new RegExp(`<main[^>]*lang="${language}"[^>]*aria-label="${labels.plan}"`))
+    assert.match(markup, new RegExp(`aria-label="${labels.morning}"`))
+    assert.match(markup, new RegExp(`aria-label="${labels.night}"`))
+    assert.doesNotMatch(markup, new RegExp(`aria-label="${labels.noon}"`), 'a zero dose is not a button')
+    assert.equal(markup.replace(/<[^>]*>/g, '').trim(), '')
+  }
 })

@@ -942,15 +942,18 @@ export function Verify() {
               <span className="tabular" style={{ fontWeight: 700, fontSize: '0.9rem' }}>
                 {confirmedCount} of {rows.length} medicines confirmed
               </span>
+              {/* The reason changes with every keystroke, so it is not a live region. Only the
+                  moment the plan becomes ready is announced. */}
               {blockReason ? (
-                <p className="block-reason" role="status">
-                  {blockReason}
-                </p>
+                <p className="block-reason">{blockReason}</p>
               ) : (
-                <p className="ready-reason" role="status">
+                <p className="ready-reason">
                   All medicines verified — ready to match packet stickers.
                 </p>
               )}
+              <span className="visually-hidden" role="status">
+                {blockReason ? '' : 'All medicines verified. You can now generate the marker key.'}
+              </span>
             </div>
             {submitError && (
               <div className="error-box" style={{ marginTop: 0 }} role="alert">

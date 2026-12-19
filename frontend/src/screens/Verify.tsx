@@ -504,7 +504,7 @@ export function Verify() {
                         </div>
                       ) : (
                         <>
-                          <div className="field-grid field-grid--identity">
+                          <div className="field-grid--identity">
                             <ReviewField
                               label="Medicine name"
                               htmlFor={`drug-name-${row.id}`}

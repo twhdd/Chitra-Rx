@@ -46,7 +46,10 @@
   --patient-active: #1f6feb;
   --patient-active-halo: rgba(31, 111, 235, 0.35);
   --patient-card-shadow: 0 2px 6px rgba(20, 25, 23, 0.12);
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* Segoe UI and Roboto have no Tamil or Devanagari, so name the fonts that do, per platform,
+     instead of leaving each script to the browser's arbitrary fallback. */
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Nirmala UI',
+    'Noto Sans Tamil', 'Noto Sans Devanagari', 'Tamil Sangam MN', 'Kohinoor Devanagari', sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
@@ -72,6 +75,17 @@ input[type='checkbox'] {
   height: 20px;
   flex: none;
   accent-color: var(--primary);
+}
+
+/* Tamil and Devanagari carry marks above and below the line and need more leading. */
+:lang(ta),
+:lang(hi) {
+  line-height: 1.7;
+}
+
+h1,
+h2 {
+  text-wrap: balance;
 }
 
 ::selection {
@@ -507,6 +521,13 @@ input[type='checkbox'] {
   max-height: 540px;
   object-fit: contain;
   display: block;
+}
+
+.patient-readback-pictogram {
+  display: flex;
+  justify-content: center;
+  color: var(--primary);
+  margin-bottom: 16px;
 }
 
 .verify-toolbar {

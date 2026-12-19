@@ -15,6 +15,21 @@
   --danger-bg: #fee2e2;
   --danger-border: #dc2626;
   --danger-ink: #991b1b;
+  --on-solid: #ffffff;
+  --primary-tint: #f0fdfa;
+  --success-bg: #ecfdf5;
+  --success-border: #a7f3d0;
+  --success-ink: #065f46;
+  --success-solid: #059669;
+  --review-border-soft: #fcd34d;
+  --review-field-border: #f59e0b;
+  --info-bg: #eff6ff;
+  --info-border: #bfdbfe;
+  --info-ink: #1e3a8a;
+  --danger-border-soft: #fca5a5;
+  --danger-bg-hover: #fecaca;
+  --danger-tint: #fff5f5;
+  --photo-backdrop: #0f172a;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -50,6 +65,13 @@ body {
   font-family: var(--font-sans);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--primary);
 }
 
 ::selection {
@@ -113,6 +135,7 @@ body {
   gap: 10px;
   text-decoration: none;
   color: var(--ink);
+  min-height: 44px;
   font-weight: 800;
   font-size: 1.05rem;
   letter-spacing: -0.02em;
@@ -141,11 +164,27 @@ body {
   letter-spacing: 0.01em;
 }
 
-.workflow-stepper {
+.workflow-steps {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* On narrow screens only the current step keeps its label, so the stepper stays on one line. */
+@media (max-width: 640px) {
+  .workflow-step:not(.workflow-step--active) .workflow-step-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .workflow-step {
@@ -175,7 +214,7 @@ body {
 }
 
 .workflow-step--active {
-  background: #f0fdfa;
+  background: var(--primary-tint);
   border-color: var(--primary);
   color: var(--primary);
 }
@@ -183,19 +222,19 @@ body {
 .workflow-step--active .workflow-step-num {
   background: var(--primary);
   border-color: var(--primary);
-  color: #ffffff;
+  color: var(--on-solid);
 }
 
 .workflow-step--done {
-  background: #ecfdf5;
-  border-color: #a7f3d0;
-  color: #065f46;
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success-ink);
 }
 
 .workflow-step--done .workflow-step-num {
-  background: #059669;
-  border-color: #059669;
-  color: #ffffff;
+  background: var(--success-solid);
+  border-color: var(--success-solid);
+  color: var(--on-solid);
 }
 
 .pill-badge {
@@ -208,7 +247,7 @@ body {
   font-weight: 600;
   background: var(--review-bg);
   color: var(--review-ink);
-  border: 1px solid #fcd34d;
+  border: 1px solid var(--review-border-soft);
 }
 
 .page-container {
@@ -241,9 +280,9 @@ body {
   gap: 10px;
   padding: 10px 14px;
   border-radius: var(--radius-sm);
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #1e3a8a;
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
+  color: var(--info-ink);
   font-size: 0.875rem;
   font-weight: 600;
   margin-bottom: 16px;
@@ -292,7 +331,7 @@ body {
 
 .btn-primary {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--on-solid);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -312,17 +351,26 @@ body {
 .btn-danger {
   background: var(--danger-bg);
   color: var(--danger-ink);
-  border-color: #fca5a5;
+  border-color: var(--danger-border-soft);
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: #fecaca;
+  background: var(--danger-bg-hover);
 }
 
 .btn-sm {
   min-height: 36px;
   padding: 6px 12px;
   font-size: 0.8125rem;
+}
+
+/* Touch screens get the full 44px target; a mouse keeps the denser desktop sizing. */
+@media (pointer: coarse) {
+  .btn-sm,
+  .input,
+  .select {
+    min-height: 44px;
+  }
 }
 
 /* =========================================================
@@ -355,14 +403,14 @@ body {
 
 .capture-dropzone--active {
   border-color: var(--primary);
-  background: #f0fdfa;
+  background: var(--primary-tint);
 }
 
 .capture-icon-ring {
   width: 68px;
   height: 68px;
   border-radius: 999px;
-  background: #ffffff;
+  background: var(--surface);
   border: 1px solid var(--border-subtle);
   display: grid;
   place-items: center;
@@ -379,7 +427,7 @@ body {
   width: 100%;
   max-height: 460px;
   object-fit: contain;
-  background: #0f172a;
+  background: var(--photo-backdrop);
   display: block;
 }
 
@@ -414,7 +462,7 @@ body {
   padding: 12px 14px;
   border-radius: var(--radius-sm);
   background: var(--danger-bg);
-  border: 1px solid #fca5a5;
+  border: 1px solid var(--danger-border-soft);
   color: var(--danger-ink);
   font-size: 0.9rem;
   font-weight: 500;
@@ -451,7 +499,7 @@ body {
   overflow: auto;
   max-height: 540px;
   border-radius: var(--radius-sm);
-  background: #0f172a;
+  background: var(--photo-backdrop);
 }
 
 .verify-photo {
@@ -490,7 +538,7 @@ body {
 
 .drug-card--qid {
   border-color: var(--danger-border);
-  background: #fff5f5;
+  background: var(--danger-tint);
 }
 
 .drug-card-header {
@@ -530,7 +578,7 @@ body {
 
 .field--review {
   background: var(--review-bg);
-  border-color: #f59e0b;
+  border-color: var(--review-field-border);
 }
 
 .field-label {
@@ -561,7 +609,8 @@ body {
 .confirm-check {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  min-height: 44px;
   font-size: 0.8125rem;
   font-weight: 700;
   color: var(--review-ink);
@@ -585,6 +634,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 44px;
   font-size: 0.9rem;
   font-weight: 700;
   color: var(--ink);
@@ -636,7 +686,7 @@ body {
   margin: 0;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #065f46;
+  color: var(--success-ink);
 }
 
 /* =========================================================
@@ -661,7 +711,7 @@ body {
 
 .match-card--applied {
   border-color: var(--primary);
-  background: #f0fdfa;
+  background: var(--primary-tint);
 }
 
 .match-card-sticker {

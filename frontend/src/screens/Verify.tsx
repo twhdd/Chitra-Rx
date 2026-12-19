@@ -1,172 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { createPlan, type ExtractionResult } from '../api'
+import { createPlan } from '../api'
+import { ReviewField } from './ReviewField'
+import {
+  buildInitialRows,
+  createEmptyManualRow,
+  hasOriginalFlag,
+  requireDose,
+  type EditableDrugState,
+  type ReviewFieldKey,
+  type VerifyLocationState,
+} from './verifyModel'
 import {
   DOSE_STEPS,
   FOOD_OPTIONS,
   FORM_OPTIONS,
   LANGUAGE_LABELS,
   type Drug,
-  type ExtractedDrug,
-  type FlagType,
   type FoodType,
   type FormType,
   type LanguageCode,
   type SlotKey,
 } from '../types'
-
-type ReviewFieldKey = 'name' | 'strength' | 'form' | 'slots' | 'food' | 'days' | 'row'
-
-interface VerifyLocationState {
-  extraction?: ExtractionResult
-  extractionId?: string
-  imageBlob?: Blob | null
-  manual?: boolean
-}
-
-interface EditableDrugState {
-  id: string
-  name: string
-  strength: string
-  strengthRequired: boolean
-  form: FormType | ''
-  sig_text: string | null
-  sourceSigText: string | null
-  slots: {
-    morning: number | null
-    noon: number | null
-    night: number | null
-  }
-  food: FoodType | ''
-  days: number | null
-  as_needed: boolean
-  flags: FlagType[]
-  sourceFlags: FlagType[]
-  notes: string
-  confidence?: ExtractedDrug['confidence']
-  flaggedFields: Set<ReviewFieldKey>
-  confirmedFields: Set<ReviewFieldKey>
-  rowConfirmed: boolean
-  qidAcknowledged: boolean
-  hasEdits: boolean
-}
-
-let nextRowSeq = 1
-function makeRowId(): string {
-  nextRowSeq += 1
-  return `rx-row-${Date.now().toString(36)}-${nextRowSeq}`
-}
-
-function createEmptyManualRow(): EditableDrugState {
-  return {
-    id: makeRowId(),
-    name: '',
-    strength: '',
-    strengthRequired: false,
-    form: '',
-    sig_text: null,
-    sourceSigText: null,
-    slots: { morning: null, noon: null, night: null },
-    food: '',
-    days: null,
-    as_needed: false,
-    flags: [],
-    sourceFlags: [],
-    notes: '',
-    flaggedFields: new Set(),
-    confirmedFields: new Set(),
-    rowConfirmed: false,
-    qidAcknowledged: false,
-    hasEdits: false,
-  }
-}
-
-function requireDose(value: number | null, medicine: string, slot: SlotKey): number {
-  if (value === null) {
-    throw new Error(`Resolve the ${slot} dose for "${medicine}" before submitting.`)
-  }
-  return value
-}
-
-function hasOriginalFlag(row: EditableDrugState, flag: FlagType): boolean {
-  if (row.sourceFlags.includes(flag)) return true
-  const sig = row.sourceSigText ?? ''
-  const token =
-    flag === 'qid' ? /\bQID\b/i : flag === 'stat' ? /\bSTAT\b/i : /\b(?:SOS|PRN)\b/i
-  return token.test(sig)
-}
-
-function buildInitialRows(extraction: ExtractionResult): {
-  rows: EditableDrugState[]
-  unrecognizedPaths: string[]
-} {
-  const recognizedPerRow = new Map<number, Set<ReviewFieldKey>>()
-  const unrecognizedPaths: string[] = []
-
-  for (const path of extraction.needs_review) {
-    const m = /^drugs\[(\d+)\](?:\.(name|form|slots|food|days))?$/.exec(path)
-    if (!m) {
-      unrecognizedPaths.push(path)
-      continue
-    }
-    const idx = Number(m[1])
-    if (idx < 0 || idx >= extraction.drugs.length) {
-      unrecognizedPaths.push(path)
-      continue
-    }
-    const field = (m[2] as ReviewFieldKey | undefined) ?? 'row'
-    const set = recognizedPerRow.get(idx) ?? new Set<ReviewFieldKey>()
-    set.add(field)
-    recognizedPerRow.set(idx, set)
-  }
-
-  const rows: EditableDrugState[] = extraction.drugs.map((drug, idx) => {
-    const flaggedFields = new Set<ReviewFieldKey>(recognizedPerRow.get(idx) ?? [])
-    if (drug.strength !== null) flaggedFields.add('strength')
-    // Flag confidence < 0.8 even if omitted from needs_review
-    if (drug.confidence) {
-      if (typeof drug.confidence.name === 'number' && drug.confidence.name < 0.8) {
-        flaggedFields.add('name')
-      }
-      if (typeof drug.confidence.slots === 'number' && drug.confidence.slots < 0.8) {
-        flaggedFields.add('slots')
-      }
-      if (typeof drug.confidence.food === 'number' && drug.confidence.food < 0.8) {
-        flaggedFields.add('food')
-      }
-      if (typeof drug.confidence.days === 'number' && drug.confidence.days < 0.8) {
-        flaggedFields.add('days')
-      }
-    }
-
-    return {
-      id: makeRowId(),
-      name: drug.name ?? '',
-      strength: drug.strength ?? '',
-      strengthRequired: drug.strength !== null,
-      form: drug.form ?? '',
-      sig_text: drug.sig_text,
-      sourceSigText: drug.sig_text,
-      slots: drug.slots
-        ? { ...drug.slots }
-        : { morning: null, noon: null, night: null },
-      food: drug.food ?? '',
-      days: drug.days,
-      as_needed: drug.as_needed,
-      flags: [...drug.flags],
-      sourceFlags: [...drug.flags],
-      notes: drug.notes,
-      confidence: drug.confidence,
-      flaggedFields,
-      confirmedFields: new Set<ReviewFieldKey>(),
-      rowConfirmed: false,
-      qidAcknowledged: false,
-      hasEdits: false,
-    }
-  })
-
-  return { rows, unrecognizedPaths }
-}
 
 export function Verify() {
   const navigate = useNavigate()
@@ -276,6 +131,17 @@ export function Verify() {
     return null
   }, [language, unrecognizedPaths, unrecognizedAck, rows, state?.extractionId])
 
+  const hasUnsavedProgress = rows.some(
+    (r) => r.hasEdits || r.rowConfirmed || r.confirmedFields.size > 0,
+  )
+  useEffect(() => {
+    if (!hasUnsavedProgress) return
+    // The draft lives only in memory (photos are never stored), so a reload or tab close loses it.
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [hasUnsavedProgress])
+
   // Redirect back to Capture if refreshed without an in-memory draft
   if (!state?.extractionId) {
     return <Navigate to="/" replace />
@@ -351,9 +217,14 @@ export function Verify() {
       }
       return !r.rowConfirmed
     })
-    if (target && rowRefs.current[target.id]) {
-      rowRefs.current[target.id]?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    }
+    const element = target ? rowRefs.current[target.id] : null
+    if (!element) return
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    element.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' })
+    // Move keyboard focus with the view so the next Tab continues from that medicine.
+    element
+      .querySelector<HTMLElement>('input:not(:disabled), select:not(:disabled), button:not(:disabled)')
+      ?.focus({ preventScroll: true })
   }
 
   const handleGenerateKey = async () => {
@@ -595,50 +466,53 @@ export function Verify() {
                             disabled={!row.qidAcknowledged}
                             onClick={() => removeRow(row.id)}
                           >
-                            Remove from plan
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className="btn btn-danger btn-sm"
-                            onClick={() => removeRow(row.id)}
-                          >
-                            Remove
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    {unsupported ? (
-                      <div className="error-box" style={{ marginTop: 0 }} role="alert">
-                        <div>
-                          <strong>
-                            {isQid
-                              ? 'Four times a day (QID) is not supported. Explain this medicine in person.'
-                              : 'STAT dosing is not supported in a confirmed plan. Explain this medicine in person.'}
-                          </strong>
-                          <label className="confirm-check" style={{ color: 'var(--danger-ink)', marginTop: 8 }}>
-                            <input
-                              type="checkbox"
-                              checked={row.qidAcknowledged}
-                              onChange={(e) =>
-                                updateRow(row.id, (r) => ({
-                                  ...r,
-                                  qidAcknowledged: e.target.checked,
-                                }))
-                              }
-                            />
-                            I acknowledge this medicine will be explained in person
-                          </label>
+                              Remove from plan
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn btn-danger btn-sm"
+                              onClick={() => removeRow(row.id)}
+                            >
+                              Remove
+                            </button>
+                          )}
                         </div>
                       </div>
-                    ) : (
-                      <>
-                        <div className="field-grid field-grid--identity">
-                          <div className={`field ${nameFlagged ? 'field--review' : ''}`}>
-                            <label className="field-label" htmlFor={`drug-name-${row.id}`}>
-                              Medicine name {nameFlagged ? '(Flagged)' : ''}
+                      {unsupported ? (
+                        <div className="error-box" style={{ marginTop: 0 }} role="alert">
+                          <div>
+                            <strong>
+                              {isQid
+                                ? 'Four times a day (QID) is not supported. Explain this medicine in person.'
+                                : 'STAT dosing is not supported in a confirmed plan. Explain this medicine in person.'}
+                            </strong>
+                            <label className="confirm-check" style={{ color: 'var(--danger-ink)', marginTop: 8 }}>
+                              <input
+                                type="checkbox"
+                                checked={row.qidAcknowledged}
+                                onChange={(e) =>
+                                  updateRow(row.id, (r) => ({
+                                    ...r,
+                                    qidAcknowledged: e.target.checked,
+                                  }))
+                                }
+                              />
+                              I acknowledge this medicine will be explained in person
                             </label>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="field-grid field-grid--identity">
+                            <ReviewField
+                              label="Medicine name"
+                              htmlFor={`drug-name-${row.id}`}
+                              flagged={nameFlagged}
+                              confirmed={row.confirmedFields.has('name')}
+                              onConfirmChange={(checked) => toggleFieldConfirm(row.id, 'name', checked)}
+                              confirmLabel="Confirm name"
+                            >
                             <input
                               id={`drug-name-${row.id}`}
                               className="input"
@@ -652,24 +526,16 @@ export function Verify() {
                               }
                               placeholder="Required"
                             />
-                            {nameFlagged && (
-                              <label className="confirm-check">
-                                <input
-                                  type="checkbox"
-                                  checked={row.confirmedFields.has('name')}
-                                  onChange={(e) =>
-                                    toggleFieldConfirm(row.id, 'name', e.target.checked)
-                                  }
-                                />
-                                Confirm name
-                              </label>
-                            )}
-                          </div>
+                          </ReviewField>
 
-                          <div className={`field ${strengthFlagged ? 'field--review' : ''}`}>
-                            <label className="field-label" htmlFor={`drug-strength-${row.id}`}>
-                              Strength {strengthFlagged ? '(Flagged)' : ''}
-                            </label>
+                          <ReviewField
+                            label="Strength"
+                            htmlFor={`drug-strength-${row.id}`}
+                            flagged={strengthFlagged}
+                            confirmed={row.confirmedFields.has('strength')}
+                            onConfirmChange={(checked) => toggleFieldConfirm(row.id, 'strength', checked)}
+                            confirmLabel="Confirm strength"
+                          >
                             <input
                               id={`drug-strength-${row.id}`}
                               className="input"
@@ -683,24 +549,16 @@ export function Verify() {
                               }
                               placeholder="e.g. 500 mg"
                             />
-                            {strengthFlagged && (
-                              <label className="confirm-check">
-                                <input
-                                  type="checkbox"
-                                  checked={row.confirmedFields.has('strength')}
-                                  onChange={(e) =>
-                                    toggleFieldConfirm(row.id, 'strength', e.target.checked)
-                                  }
-                                />
-                                Confirm strength
-                              </label>
-                            )}
-                          </div>
+                          </ReviewField>
 
-                          <div className={`field ${formFlagged ? 'field--review' : ''}`}>
-                            <label className="field-label" htmlFor={`drug-form-${row.id}`}>
-                              Form {formFlagged ? '(Flagged)' : ''}
-                            </label>
+                          <ReviewField
+                            label="Form"
+                            htmlFor={`drug-form-${row.id}`}
+                            flagged={formFlagged}
+                            confirmed={row.confirmedFields.has('form')}
+                            onConfirmChange={(checked) => toggleFieldConfirm(row.id, 'form', checked)}
+                            confirmLabel="Confirm form"
+                          >
                             <select
                               id={`drug-form-${row.id}`}
                               className="select"
@@ -720,27 +578,16 @@ export function Verify() {
                                 </option>
                               ))}
                             </select>
-                            {formFlagged && (
-                              <label className="confirm-check">
-                                <input
-                                  type="checkbox"
-                                  checked={row.confirmedFields.has('form')}
-                                  onChange={(e) =>
-                                    toggleFieldConfirm(row.id, 'form', e.target.checked)
-                                  }
-                                />
-                                Confirm form
-                              </label>
-                            )}
-                          </div>
+                          </ReviewField>
 
-                          <div
-                            className={`field ${slotsFlagged ? 'field--review' : ''}`}
+                          <ReviewField
+                            label="Schedule (Morning / Noon / Night)"
+                            flagged={slotsFlagged}
+                            confirmed={row.confirmedFields.has('slots')}
+                            onConfirmChange={(checked) => toggleFieldConfirm(row.id, 'slots', checked)}
+                            confirmLabel="Confirm schedule"
                             style={{ gridColumn: '1 / -1' }}
                           >
-                            <span className="field-label">
-                              Schedule (Morning / Noon / Night) {slotsFlagged ? '(Flagged)' : ''}
-                            </span>
                             {row.as_needed ? (
                               <p className="page-subtitle" style={{ fontSize: '0.85rem' }}>
                                 As needed (SOS) — no fixed morning/noon/night schedule will be shown.
@@ -786,24 +633,16 @@ export function Verify() {
                                 ))}
                               </div>
                             )}
-                            {slotsFlagged && (
-                              <label className="confirm-check">
-                                <input
-                                  type="checkbox"
-                                  checked={row.confirmedFields.has('slots')}
-                                  onChange={(e) =>
-                                    toggleFieldConfirm(row.id, 'slots', e.target.checked)
-                                  }
-                                />
-                                Confirm schedule
-                              </label>
-                            )}
-                          </div>
+                          </ReviewField>
 
-                          <div className={`field ${foodFlagged ? 'field--review' : ''}`}>
-                            <label className="field-label" htmlFor={`drug-food-${row.id}`}>
-                              Food relation {foodFlagged ? '(Flagged)' : ''}
-                            </label>
+                          <ReviewField
+                            label="Food relation"
+                            htmlFor={`drug-food-${row.id}`}
+                            flagged={foodFlagged}
+                            confirmed={row.confirmedFields.has('food')}
+                            onConfirmChange={(checked) => toggleFieldConfirm(row.id, 'food', checked)}
+                            confirmLabel="Confirm food"
+                          >
                             <select
                               id={`drug-food-${row.id}`}
                               className="select"
@@ -823,24 +662,16 @@ export function Verify() {
                                 </option>
                               ))}
                             </select>
-                            {foodFlagged && (
-                              <label className="confirm-check">
-                                <input
-                                  type="checkbox"
-                                  checked={row.confirmedFields.has('food')}
-                                  onChange={(e) =>
-                                    toggleFieldConfirm(row.id, 'food', e.target.checked)
-                                  }
-                                />
-                                Confirm food
-                              </label>
-                            )}
-                          </div>
+                          </ReviewField>
 
-                          <div className={`field ${daysFlagged ? 'field--review' : ''}`}>
-                            <label className="field-label" htmlFor={`drug-days-${row.id}`}>
-                              Days {daysFlagged ? '(Flagged)' : ''}
-                            </label>
+                          <ReviewField
+                            label="Days"
+                            htmlFor={`drug-days-${row.id}`}
+                            flagged={daysFlagged}
+                            confirmed={row.confirmedFields.has('days')}
+                            onConfirmChange={(checked) => toggleFieldConfirm(row.id, 'days', checked)}
+                            confirmLabel="Confirm days"
+                          >
                             <input
                               id={`drug-days-${row.id}`}
                               type="number"
@@ -861,19 +692,7 @@ export function Verify() {
                               }}
                               placeholder={row.as_needed ? 'As needed' : 'Required'}
                             />
-                            {daysFlagged && (
-                              <label className="confirm-check">
-                                <input
-                                  type="checkbox"
-                                  checked={row.confirmedFields.has('days')}
-                                  onChange={(e) =>
-                                    toggleFieldConfirm(row.id, 'days', e.target.checked)
-                                  }
-                                />
-                                Confirm days
-                              </label>
-                            )}
-                          </div>
+                          </ReviewField>
 
                           <div className="field" style={{ justifyContent: 'flex-end' }}>
                             <label

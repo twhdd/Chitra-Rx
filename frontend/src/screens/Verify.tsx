@@ -7,6 +7,7 @@ import {
   createEmptyManualRow,
   hasOriginalFlag,
   requireDose,
+  usedBackupReader,
   type EditableDrugState,
   type ReviewFieldKey,
   type VerifyLocationState,
@@ -284,6 +285,12 @@ export function Verify() {
       <div className="safety-banner" role="note">
         <span>An aid, not medical advice. Check against the prescription.</span>
       </div>
+
+      {state?.extraction && usedBackupReader(state.extraction.drugs) && (
+        <div className="error-box" role="status">
+          This photo was read by the backup reader. Check every field against the photo.
+        </div>
+      )}
 
       {unrecognizedPaths.length > 0 && (
         <div className="error-box" style={{ marginBottom: 16 }} role="alert">

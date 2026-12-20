@@ -1,6 +1,18 @@
 import type { ExtractionResult } from '../api'
 import type { ExtractedDrug, FlagType, FoodType, FormType, SlotKey } from '../types'
 
+/** Stamped into each drug's notes by the backend when the backup reader (OCR) read the photo. */
+export const BACKUP_READER_NOTE = 'Read by the backup reader. Check against the photo.'
+
+export function usedBackupReader(drugs: readonly { notes: string }[]): boolean {
+  return drugs.some((drug) => drug.notes.startsWith(BACKUP_READER_NOTE))
+}
+
+/** The marker is for the pharmacist's screen only: it must not travel into the plan's notes. */
+function withoutBackupReaderNote(notes: string): string {
+  return notes.startsWith(BACKUP_READER_NOTE) ? notes.slice(BACKUP_READER_NOTE.length).trim() : notes
+}
+
 export type ReviewFieldKey = 'name' | 'strength' | 'form' | 'slots' | 'food' | 'days' | 'row'
 
 export interface VerifyLocationState {
@@ -141,7 +153,7 @@ export function buildInitialRows(extraction: ExtractionResult): {
       as_needed: drug.as_needed,
       flags: [...drug.flags],
       sourceFlags: [...drug.flags],
-      notes: drug.notes,
+      notes: withoutBackupReaderNote(drug.notes),
       confidence: drug.confidence,
       flaggedFields,
       confirmedFields: new Set<ReviewFieldKey>(),

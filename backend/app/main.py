@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from . import store, voice
+from . import fallback, ocr, store, voice
 from .extract import ExtractionError, extract
 from .markers import marker_for
 from .models import (
@@ -71,6 +71,13 @@ def _demo_extraction(image_bytes: bytes) -> tuple[list[dict], list[str]]:
     return body.model_dump(mode="json")["drugs"], body.needs_review  # as saved, never recomputed
 
 
+def _unreadable(error: Exception, source: str) -> JSONResponse:
+    body = {"detail": str(error)}
+    if source == "pharmacist_upload":  # lets the pharmacist type the medicines and still call /plan
+        body["extraction_id"] = store.put_extraction(source, [], [])
+    return JSONResponse(status_code=502, content=body)
+
+
 @app.post("/extract")
 async def extract_prescription(request: Request):
     image_bytes, mime_type, source = await read_upload(request)
@@ -79,12 +86,20 @@ async def extract_prescription(request: Request):
     else:
         try:
             raw = await run_in_threadpool(extract, image_bytes, mime_type)
+            if not raw and source == "pharmacist_upload":
+                raise ExtractionError("The reading service found no medicines in the image.")
             drugs, needs_review = await run_in_threadpool(review_extraction, raw)
         except ExtractionError as error:
-            body = {"detail": str(error)}
-            if source == "pharmacist_upload":  # lets the pharmacist type the medicines and still call /plan
-                body["extraction_id"] = store.put_extraction(source, [], [])
-            return JSONResponse(status_code=502, content=body)
+            if source != "pharmacist_upload":
+                return _unreadable(error, source)
+            logger.warning("Gemini could not read the image; using the backup reader.")
+            try:
+                drugs, needs_review = await run_in_threadpool(fallback.read_prescription, image_bytes)
+            except (ocr.OcrError, fallback.NoMedicinesFound):
+                return _unreadable(error, source)
+            except Exception as backup_error:  # best effort: the pharmacist can still type the medicines
+                logger.warning("The backup reader failed unexpectedly (%s).", type(backup_error).__name__)
+                return _unreadable(error, source)
     extraction_id = store.put_extraction(source, drugs, needs_review)
     return ExtractionResponse(extraction_id=extraction_id, source=source, drugs=drugs, needs_review=needs_review)
 

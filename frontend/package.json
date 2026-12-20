@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "test": "node --test tests/image.unit.ts tests/contract.unit.ts tests/plan.unit.ts tests/plan.render.unit.ts",
+    "test": "node --test tests/image.unit.ts tests/contract.unit.ts tests/plan.unit.ts tests/plan.render.unit.ts tests/verifyModel.unit.ts",
     "test:e2e": "playwright test",
     "preview": "vite preview"
   },

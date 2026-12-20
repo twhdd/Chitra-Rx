@@ -21,6 +21,14 @@ function getActiveStep(pathname: string): WorkflowStep {
   return 'capture'
 }
 
+function CheckGlyph() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+      <path d="M2.5 6.5l2.5 2.5 4.5-5.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 function AppChrome() {
   const location = useLocation()
   const hideHeader = location.pathname.startsWith('/plan/') || location.pathname.startsWith('/patient')
@@ -45,20 +53,25 @@ function AppChrome() {
               </span>
             </Link>
             <nav className="workflow-stepper" aria-label="Pharmacist workflow steps">
-              {WORKFLOW_STEPS.map((step, index) => {
-                const current = index === activeIndex
-                const done = index < activeIndex
-                return (
-                  <div
-                    key={step.key}
-                    className={`workflow-step ${current ? 'workflow-step--active' : ''} ${done ? 'workflow-step--done' : ''}`}
-                    aria-current={current ? 'step' : undefined}
-                  >
-                    <span className="workflow-step-num tabular">{done ? '✓' : index + 1}</span>
-                    <span className="workflow-step-label">{step.label}</span>
-                  </div>
-                )
-              })}
+              <ol className="workflow-steps">
+                {WORKFLOW_STEPS.map((step, index) => {
+                  const current = index === activeIndex
+                  const done = index < activeIndex
+                  return (
+                    <li
+                      key={step.key}
+                      className={`workflow-step ${current ? 'workflow-step--active' : ''} ${done ? 'workflow-step--done' : ''}`}
+                      aria-current={current ? 'step' : undefined}
+                    >
+                      <span className="workflow-step-num tabular" aria-hidden="true">
+                        {done ? <CheckGlyph /> : index + 1}
+                      </span>
+                      <span className="workflow-step-label">{step.label}</span>
+                      {done && <span className="visually-hidden">, completed</span>}
+                    </li>
+                  )
+                })}
+              </ol>
             </nav>
           </div>
         </header>

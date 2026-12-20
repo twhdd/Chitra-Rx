@@ -4,7 +4,30 @@ A photo-to-pictogram medication coach for patients who can't read. A photo of a 
 
 Built for **Unscripted 2026**, the HealthTech Buildathon at VIT Chennai, Track 02: *Care for Patients Who Can't Read*.
 
-> **Status:** early build (15 Dec). The documents describe what is planned; most of the app is not built yet. See [the team guide](docs/plans/00_start_here.md#what-exists-today).
+> **Status (16 Dec):** frontend and backend are integrated and run locally. The sections below the quick start describe the design; some of it (PWA, Firebase, hosting, the Patient Mode sample plan) may not be built. The trained model is optional and runs locally with llama.cpp, see [docs/LOCAL_QWEN.md](docs/LOCAL_QWEN.md).
+
+## Quick start (Windows PowerShell)
+
+Needs Python 3.12+ and Node 20+. From this folder:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r backend\requirements.txt pillow
+cd frontend; npm ci; cd ..
+copy backend\.env.example backend\.env    # then add your Gemini and ElevenLabs keys and GEMINI_MODEL
+```
+
+Start the backend in one terminal and the frontend in another, then open http://localhost:5173.
+
+```powershell
+cd backend; ..\.venv\Scripts\python -m uvicorn app.main:app --port 8000
+```
+
+```powershell
+cd frontend; npm run dev
+```
+
+Demo script, offline demo mode, checks and troubleshooting: [docs/RUN_GUIDE.md](docs/RUN_GUIDE.md). Model: [docs/MODEL.md](docs/MODEL.md).
 
 ## The problem
 

@@ -167,3 +167,13 @@ def test_warning_wording_is_exact():
         "This prescription has been interpreted using AI and has not been verified by a pharmacist. "
         "Please cross-check all medication names, strengths and instructions with a qualified pharmacist "
         "before following this schedule.")
+
+
+def test_scheduled_drugs_have_only_the_three_slot_keys(fake_audio):
+    drug = {**DRUG, "marker_colour": "blue", "marker_shape": "circle"}
+    assert {k for k, v in voice.make_clips(drug, "en").items() if v} <= {"morning", "noon", "night"}
+
+
+def test_readback_copes_with_null_slots():
+    text = voice.readback_text(extraction({**DRUG, "slots": None, "as_needed": True, "flags": ["sos"]}), "en")
+    assert "could not read the times" in text

@@ -133,7 +133,7 @@ export function Capture({
       </div>
 
       <div className="capture-workspace">
-        <section className="panel capture-primary-panel">
+        <section className="panel">
           <input
             ref={inputRef}
             id="prescription-file-input"

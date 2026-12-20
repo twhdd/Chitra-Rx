@@ -25,7 +25,8 @@ def assert_matches(definition, body):
 
 @pytest.fixture(autouse=True)
 def isolated(tmp_path, monkeypatch):
-    for key in ("DEMO_MODE", "GEMINI_API_KEY", "GEMINI_MODEL", "ELEVENLABS_API_KEY"):
+    for key in ("DEMO_MODE", "GEMINI_API_KEY", "GEMINI_MODEL", "ELEVENLABS_API_KEY", "LOCAL_QWEN_ENABLED",
+                "LOCAL_QWEN_BASE_URL", "LOCAL_QWEN_MODEL", "LOCAL_QWEN_TIMEOUT", "LOCAL_QWEN_COOLDOWN"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setattr(store, "DATA_DIR", tmp_path / "data")
     monkeypatch.setattr(voice, "AUDIO_DIR", tmp_path / "audio")

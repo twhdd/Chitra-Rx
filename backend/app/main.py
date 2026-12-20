@@ -79,7 +79,7 @@ async def extract_prescription(request: Request):
     else:
         try:
             raw = await run_in_threadpool(extract, image_bytes, mime_type)
-            drugs, needs_review = review_extraction(raw)
+            drugs, needs_review = await run_in_threadpool(review_extraction, raw)
         except ExtractionError as error:
             body = {"detail": str(error)}
             if source == "pharmacist_upload":  # lets the pharmacist type the medicines and still call /plan

@@ -9,6 +9,7 @@ import { FormIcon } from '../components/icons/FormIcon.tsx'
 import { Marker } from '../components/icons/Marker.tsx'
 import { SlotIcon } from '../components/icons/SlotIcon.tsx'
 import { playAsNeeded, playMorning, playNight, playNoon, stopChime } from '../sounds.ts'
+import { PLAN_LABELS, PLAN_STATE_LABELS } from '../planLabels.ts'
 import { PLAN_SLOTS, type Plan, type PlanSlot } from '../types.ts'
 import { parseVerifiedPlan } from '../validation'
 
@@ -134,14 +135,18 @@ export default function PlanScreen() {
   if (visibleState.kind === 'loading') {
     return (
       <main data-testid="patient-plan" style={page}>
-        <LoadingPictogram />
+        <div role="status" aria-label={PLAN_STATE_LABELS.loading} lang="en" style={stateBox}>
+          <LoadingPictogram />
+        </div>
       </main>
     )
   }
   if (visibleState.kind === 'error') {
     return (
       <main data-testid="patient-plan" style={page}>
-        <ErrorPictogram />
+        <div role="alert" aria-label={PLAN_STATE_LABELS.error} lang="en" style={stateBox}>
+          <ErrorPictogram />
+        </div>
       </main>
     )
   }
@@ -157,8 +162,9 @@ export function PlanView({
   activeSlot: string | null
   onPlaySlot: (medicineIndex: number, slot: PlaybackSlot, path: string | null) => void
 }) {
+  const labels = PLAN_LABELS[plan.language]
   return (
-    <main data-testid="patient-plan" style={page}>
+    <main data-testid="patient-plan" lang={plan.language} aria-label={labels.plan} style={page}>
       {plan.drugs.map((drug, index) => (
           <article key={`${drug.marker_colour}-${drug.marker_shape}`} style={card}>
             <header style={medicineHeader}>
@@ -170,7 +176,7 @@ export function PlanView({
             {drug.as_needed ? (
               <button
                 type="button"
-                aria-label="as needed dose"
+                aria-label={labels.as_needed}
                 onClick={() => onPlaySlot(index, 'as_needed', drug.audio.as_needed ?? null)}
                 style={{ ...slotButton, ...(activeSlot === `${plan.plan_id}-${index}-as_needed` ? activeRing : {}) }}
               >
@@ -194,7 +200,7 @@ export function PlanView({
                     <button
                       key={slot}
                       type="button"
-                      aria-label={`${slot} dose`}
+                      aria-label={labels[slot]}
                       onClick={() => onPlaySlot(index, slot, drug.audio[slot])}
                       style={{ ...slotButton, ...(isActive ? activeRing : {}) }}
                     >
@@ -251,13 +257,13 @@ const page = {
   boxSizing: 'border-box' as const,
   width: '100%',
   maxWidth: 420,
-  minHeight: '100vh',
+  minHeight: '100dvh',
   margin: '0 auto',
   padding: 12,
   display: 'flex',
   flexDirection: 'column' as const,
   gap: 12,
-  background: '#edf0ee',
+  background: 'var(--patient-page-bg)',
 }
 
 const card = {
@@ -267,10 +273,17 @@ const card = {
   display: 'flex',
   flexDirection: 'column' as const,
   gap: 10,
-  border: '2px solid #9da6a1',
+  border: '2px solid var(--patient-card-border)',
   borderRadius: 12,
   background: '#fff',
-  boxShadow: '0 2px 6px rgba(20, 25, 23, 0.12)',
+  boxShadow: 'var(--patient-card-shadow)',
+}
+
+const stateBox = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  minHeight: '60dvh',
 }
 
 const medicineHeader = {
@@ -279,7 +292,7 @@ const medicineHeader = {
   alignItems: 'center',
   justifyContent: 'space-between',
   gap: 8,
-  borderBottom: '1px solid #d5dad7',
+  borderBottom: '1px solid var(--patient-divider)',
   paddingBottom: 8,
 }
 
@@ -299,23 +312,23 @@ const slotButton = {
   alignItems: 'center',
   justifyContent: 'center',
   gap: 2,
-  border: '1px solid #68736d',
+  border: '1px solid var(--patient-control-border)',
   borderRadius: 10,
   background: '#fff',
-  color: '#141917',
+  color: 'var(--patient-ink)',
   cursor: 'pointer',
 }
 
 const emptySlot = {
   ...slotButton,
   opacity: 0.3,
-  borderColor: '#aeb6b2',
+  borderColor: 'var(--patient-control-border-faint)',
 }
 
 const activeRing = {
-  outline: '4px solid #1f6feb',
+  outline: '4px solid var(--patient-active)',
   outlineOffset: 1,
-  boxShadow: '0 0 0 2px #fff, 0 0 0 6px rgba(31, 111, 235, 0.35)',
+  boxShadow: '0 0 0 2px #fff, 0 0 0 6px var(--patient-active-halo)',
 }
 
 const doseDisplay = {

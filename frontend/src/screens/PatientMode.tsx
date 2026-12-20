@@ -7,6 +7,17 @@ import { Capture } from './Capture'
 
 type PlaybackState = 'ready' | 'playing' | 'finished' | 'error'
 
+/** "Tamil (தமிழ்)" -> the native name gets its own lang so a screen reader uses the right voice. */
+function LanguageName({ code }: { code: LanguageCode }) {
+  const match = /^(.*?) \((.+)\)$/.exec(LANGUAGE_LABELS[code])
+  if (!match) return <>{LANGUAGE_LABELS[code]}</>
+  return (
+    <>
+      {match[1]} <span lang={code}>({match[2]})</span>
+    </>
+  )
+}
+
 export default function PatientMode() {
   const [language, setLanguage] = useState<LanguageCode | null>(null)
   const [readback, setReadback] = useState<ReadbackResponse | null>(null)
@@ -80,7 +91,7 @@ export default function PatientMode() {
               onClick={() => setLanguage(code)}
               type="button"
             >
-              {LANGUAGE_LABELS[code]}
+              <LanguageName code={code} />
             </button>
           ))}
           <Link className="btn btn-secondary" to="/">

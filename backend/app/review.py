@@ -6,6 +6,7 @@ only a second opinion: a difference is flagged, never trusted. An unclear value 
 import logging
 import re
 
+from . import qwen
 from .models import ExtractedDrug, Food, Form
 from .shorthand import normalise
 
@@ -120,6 +121,8 @@ def _review_drug(raw: dict, index: int) -> tuple[dict, set[str]]:
     for field in ("slots", "food", "days", "form"):
         if prediction and field in prediction and prediction[field] != drug[field]:
             review.add(field)
+    # The local Qwen model is a second opinion: it can add flags, never change a value or clear a flag.
+    review |= qwen.cross_check(drug).fields
 
     ExtractedDrug.model_validate(drug)
     return drug, review

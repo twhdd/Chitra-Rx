@@ -19,8 +19,8 @@ const WHOLE: Record<number, string[]> = {
 
 const HALF = (
   <>
-    <path stroke="#141917" strokeWidth={6} d="M52 32C52 43.0457 43.0457 52 32 52C20.9543 52 12 43.0457 12 32C12 20.9543 20.9543 12 32 12C43.0457 12 52 20.9543 52 32Z" />
-    <path fill="#141917" d="M32 12C26.6957 12 21.6086 14.1071 17.8579 17.8579C14.1071 21.6086 12 26.6957 12 32C12 37.3043 14.1071 42.3914 17.8579 46.1421C21.6086 49.8929 26.6957 52 32 52V12Z" />
+    <path stroke="currentColor" strokeWidth={6} d="M52 32C52 43.0457 43.0457 52 32 52C20.9543 52 12 43.0457 12 32C12 20.9543 20.9543 12 32 12C43.0457 12 52 20.9543 52 32Z" />
+    <path fill="currentColor" d="M32 12C26.6957 12 21.6086 14.1071 17.8579 17.8579C14.1071 21.6086 12 26.6957 12 32C12 37.3043 14.1071 42.3914 17.8579 46.1421C21.6086 49.8929 26.6957 52 32 52V12Z" />
   </>
 );
 
@@ -31,8 +31,8 @@ export function DoseDots({ dose, size = 48 }: { dose: number; size?: number }) {
   // A dose we cannot draw must never look like a smaller or larger one, so show a warning mark.
   if (!(dose > 0 && dose <= 4 && Number.isInteger(dose * 2))) {
     return (
-      <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-        <path d="M28 8H36L34 42H30ZM32 48a5 5 0 1 1 0 10a5 5 0 1 1 0-10Z" fill="#141917" />
+      <svg className="glyph" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M28 8H36L34 42H30ZM32 48a5 5 0 1 1 0 10a5 5 0 1 1 0-10Z" fill="currentColor" />
       </svg>
     );
   }
@@ -43,8 +43,8 @@ export function DoseDots({ dose, size = 48 }: { dose: number; size?: number }) {
   const width = isMixed ? 96 : 64;
 
   return (
-    <svg width={(size * width) / 64} height={size} viewBox={`0 0 ${width} 64`} fill="none" aria-hidden="true">
-      {WHOLE[whole]?.map((d) => <path key={d} d={d} fill="#141917" />)}
+    <svg className="glyph" width={(size * width) / 64} height={size} viewBox={`0 0 ${width} 64`} fill="none" aria-hidden="true">
+      {WHOLE[whole]?.map((d) => <path key={d} d={d} fill="currentColor" />)}
       {/* The half is shrunk to about dot size, alone or mixed, so it never looks like more than one. */}
       {hasHalf && <g transform={`translate(${isMixed ? 64 : 16} 16) scale(0.5)`}>{HALF}</g>}
     </svg>

@@ -1,0 +1,10 @@
+/* =========================================================
+   WORDLESS PATIENT PLAN (STRICT ZERO-TEXT ZONE)
+   Plan.tsx owns this surface's layout in typed style objects (tests pin
+   their sizes). Every colour comes from the --patient-* tokens in :root.
+   No ::before or ::after content allowed inside patient-plan.
+   ========================================================= */
+[data-testid='patient-plan'] *::before,
+[data-testid='patient-plan'] *::after {
+  content: none !important;
+}

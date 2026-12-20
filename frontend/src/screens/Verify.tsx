@@ -273,7 +273,7 @@ export function Verify() {
   return (
     <main className="page-container">
       <div className="page-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div className="row">
           <h1 className="page-title">Verify prescription</h1>
         </div>
         <p className="page-subtitle">
@@ -357,7 +357,7 @@ export function Verify() {
 
         <section>
           <div className="verify-toolbar panel" style={{ padding: '12px 16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <div className="row">
               <label htmlFor="plan-language" className="field-label" style={{ margin: 0 }}>
                 Voice language
               </label>
@@ -377,7 +377,7 @@ export function Verify() {
               </select>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <div className="row row--tight">
               <span className="tabular" style={{ fontSize: '0.85rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
                 {confirmedCount}/{rows.length} confirmed
               </span>
@@ -445,7 +445,7 @@ export function Verify() {
                     }`}
                   >
                     <div className="drug-card-header">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <div className="row row--tight">
                         <strong className="tabular">#{index + 1}</strong>
                         <span className="sig-chip" title="Extracted written instruction">
                           {row.sig_text || 'Instruction unreadable or entered manually'}

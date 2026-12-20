@@ -1,0 +1,221 @@
+/* =========================================================
+   VERIFY WORKSPACE
+   ========================================================= */
+.verify-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .verify-layout--with-photo {
+    grid-template-columns: 380px minmax(0, 1fr);
+  }
+
+  .verify-photo-pane {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+.verify-photo-scroll {
+  overflow: auto;
+  max-height: 540px;
+  border-radius: var(--radius-sm);
+  background: var(--photo-backdrop);
+}
+
+.verify-photo {
+  width: 100%;
+  max-height: 540px;
+  object-fit: contain;
+  display: block;
+}
+
+.patient-readback-pictogram {
+  display: flex;
+  justify-content: center;
+  color: var(--primary);
+  margin-bottom: 16px;
+}
+
+.verify-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.drug-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.drug-card {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.drug-card--confirmed {
+  border-color: var(--primary);
+}
+
+.drug-card--qid {
+  border-color: var(--danger-border);
+  background: var(--danger-tint);
+}
+
+.drug-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.sig-chip {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--ink);
+}
+
+.field-grid--identity {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+}
+
+.field--review {
+  background: var(--review-bg);
+  border-color: var(--review-field-border);
+}
+
+.field-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.field--review .field-label {
+  color: var(--review-ink);
+}
+
+.input,
+.select {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--control-border);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.9375rem;
+}
+
+.confirm-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--review-ink);
+  cursor: pointer;
+  margin-top: 2px;
+}
+
+.slots-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.row-confirm-bar {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.row-confirm-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.verify-footer {
+  margin-top: 18px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.verify-footer--sticky {
+  position: sticky;
+  bottom: 12px;
+  z-index: 10;
+}
+
+.verify-footer-status {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 240px;
+}
+
+.verify-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.block-reason {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--danger-ink);
+}
+
+.ready-reason {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--success-ink);
+}

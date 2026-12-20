@@ -120,7 +120,7 @@ export function Capture({
   return (
     <main className="page-container">
       <div className="page-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div className="row">
           <h1 className="page-title">
             {mode === 'pharmacist' ? 'Prescription intake' : 'Patient prescription readback'}
           </h1>
@@ -160,7 +160,7 @@ export function Capture({
                   height="36"
                   viewBox="0 0 24 24"
                   fill="none"
-                  stroke="#136F69"
+                  stroke="currentColor"
                   strokeWidth="1.9"
                 >
                   <path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" />
@@ -270,7 +270,7 @@ export function Capture({
               <h2 style={{ margin: '0 0 10px', fontSize: '0.95rem', fontWeight: 700 }}>
                 Other ways to start
               </h2>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="stack">
                 <button
                   type="button"
                   className="btn btn-secondary"

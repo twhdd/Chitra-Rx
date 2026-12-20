@@ -41,7 +41,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Item({ label, big, small }: { label: string; big: ReactNode; small: ReactNode }) {
   return (
     <figure
-      style={{ margin: 0, padding: 12, minWidth: 72, background: '#fff', border: '1px solid #ddd', borderRadius: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}
+      style={{ margin: 0, padding: 12, minWidth: 72, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}
     >
       <div style={{ minHeight: 48, display: 'flex', alignItems: 'center' }}>{big}</div>
       <div style={{ minHeight: 24, display: 'flex', alignItems: 'center' }}>{small}</div>
@@ -52,7 +52,7 @@ function Item({ label, big, small }: { label: string; big: ReactNode; small: Rea
 
 export function IconGallery() {
   return (
-    <main style={{ maxWidth: 960, margin: '0 auto', padding: 16, background: '#f5f5f3', color: '#141917', fontFamily: 'system-ui, sans-serif' }}>
+    <main style={{ maxWidth: 960, margin: '0 auto', padding: 16, background: 'var(--patient-page-bg)', color: 'var(--patient-ink)', fontFamily: 'var(--font-sans)' }}>
       <h1 style={{ fontSize: 20, marginTop: 0 }}>Icon gallery (48 px and 24 px)</h1>
 
       <Section title="Chimes">

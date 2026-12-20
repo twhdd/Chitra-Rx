@@ -29,7 +29,7 @@ export function Marker({ shape, colour, size = 48 }: MarkerProps) {
       <path
         d={SHAPES[shape]}
         fill={COLOURS[colour] ?? colour}
-        stroke="#111111"
+        stroke={COLOURS.black}
         strokeWidth="3"
         strokeLinejoin="round"
       />

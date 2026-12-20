@@ -7,7 +7,7 @@ export function DaysRow({ days, size = 216 }: { days: number | null; size?: numb
   if (days === null || !Number.isInteger(days) || days < 1) return null;
 
   return (
-    <svg
+    <svg className="glyph"
       width={size}
       height={(size * VIEW.height) / VIEW.width}
       viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.width} ${VIEW.height}`}
@@ -16,12 +16,12 @@ export function DaysRow({ days, size = 216 }: { days: number | null; size?: numb
       {days > MAX_DOTS ? (
         <>
           {/* As thick as one dot (2.9), ending before the arrow tip. */}
-          <rect x={5.07} y={30.55} width={48.23} height={2.9} rx={1.45} fill="#141917" />
-          <path d="M55.3 29.5L58.3 32L55.3 34.5" fill="none" stroke="#141917" strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" />
+          <rect x={5.07} y={30.55} width={48.23} height={2.9} rx={1.45} fill="currentColor" />
+          <path d="M55.3 29.5L58.3 32L55.3 34.5" fill="none" stroke="currentColor" strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" />
         </>
       ) : (
         Array.from({ length: days }, (_, i) => (
-          <circle key={i} cx={6.52 + i * 3.92} cy={32} r={1.45} fill="#141917" />
+          <circle key={i} cx={6.52 + i * 3.92} cy={32} r={1.45} fill="currentColor" />
         ))
       )}
     </svg>

@@ -1,12 +1,12 @@
 import { FormIcon } from './FormIcon';
 
 const line = (width: number) =>
-  ({ stroke: '#141917', strokeWidth: width, strokeLinecap: 'round', strokeLinejoin: 'round' }) as const;
+  ({ stroke: 'currentColor', strokeWidth: width, strokeLinecap: 'round', strokeLinejoin: 'round' }) as const;
 
 const PLATE = (
   <>
     <path {...line(3.8)} d="M10 9V18C10 21.3333 12 23 16 23C20 23 22 21.3333 22 18V9M16 9V38" />
-    <path stroke="#141917" strokeWidth={4.25} d="M55 25C55 32.732 48.732 39 41 39C33.268 39 27 32.732 27 25C27 17.268 33.268 11 41 11C48.732 11 55 17.268 55 25Z" />
+    <path stroke="currentColor" strokeWidth={4.25} d="M55 25C55 32.732 48.732 39 41 39C33.268 39 27 32.732 27 25C27 17.268 33.268 11 41 11C48.732 11 55 17.268 55 25Z" />
     <path {...line(3.6)} d="M36 22C38.6667 19.3333 41.6667 19 45 21" />
   </>
 );
@@ -22,7 +22,7 @@ const LAYOUT = {
 export function FoodIcon({ food, size = 48 }: { food: keyof typeof LAYOUT; size?: number }) {
   const { width, plateX, pillX, arrow } = LAYOUT[food];
   return (
-    <svg width={(size * width) / 64} height={size} viewBox={`0 0 ${width} 64`} fill="none" aria-hidden="true">
+    <svg className="glyph" width={(size * width) / 64} height={size} viewBox={`0 0 ${width} 64`} fill="none" aria-hidden="true">
       <g transform={`translate(${plateX} 8)`}>{PLATE}</g>
       {pillX !== null && (
         <g transform={`translate(${pillX} 11)`}>

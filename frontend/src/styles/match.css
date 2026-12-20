@@ -1,0 +1,132 @@
+/* =========================================================
+   PHYSICAL PACKET MATCHING CARDS & PRINT SHEET
+   ========================================================= */
+.match-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.match-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.match-card--applied {
+  border-color: var(--primary);
+  background: var(--primary-tint);
+}
+
+.match-card-sticker {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.match-card-shape {
+  font-weight: 800;
+  font-size: 1.05rem;
+  text-transform: capitalize;
+}
+
+.match-card-sub {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.match-card-med {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+}
+
+.match-card-name {
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.match-card-meta {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.match-card-schedule {
+  font-size: 0.85rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.match-card-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.print-only-sheet {
+  display: none;
+}
+
+.key-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+}
+
+.key-table th,
+.key-table td {
+  text-align: left;
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.key-table th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+@media print {
+  body {
+    background: #ffffff;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-sheet {
+    display: block !important;
+    box-shadow: none;
+    border: 1px solid #000000;
+  }
+
+  .page-container {
+    max-width: 100%;
+    padding: 0;
+  }
+
+  .key-table th,
+  .key-table td {
+    border-bottom: 1px solid #000000;
+  }
+}

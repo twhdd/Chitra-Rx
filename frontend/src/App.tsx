@@ -1,9 +1,15 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom'
 import { Capture } from './screens/Capture'
 import { MarkerKey } from './screens/MarkerKey'
 import PatientMode from './screens/PatientMode'
 import Plan from './screens/Plan.tsx'
 import { Verify } from './screens/Verify'
+
+// Dev-only icon sheet: the dynamic import is dropped from production builds.
+const IconGallery = import.meta.env.DEV
+  ? lazy(() => import('./screens/IconGallery').then((m) => ({ default: m.IconGallery })))
+  : null
 
 type WorkflowStep = 'capture' | 'verify' | 'match' | 'handoff'
 
@@ -83,6 +89,16 @@ function AppChrome() {
         <Route path="/key/:id" element={<MarkerKey />} />
         <Route path="/plan/:id" element={<Plan />} />
         <Route path="/patient" element={<PatientMode />} />
+        {IconGallery && (
+          <Route
+            path="/dev/icons"
+            element={
+              <Suspense fallback={null}>
+                <IconGallery />
+              </Suspense>
+            }
+          />
+        )}
         <Route path="*" element={<NotFound />} />
       </Routes>
     </div>

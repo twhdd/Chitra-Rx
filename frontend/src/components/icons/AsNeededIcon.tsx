@@ -8,9 +8,9 @@ const PATHS = [
 
 export function AsNeededIcon({ size = 48 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <svg className="glyph" width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
       {PATHS.map((d) => (
-        <path key={d} d={d} stroke="#141917" strokeWidth={4.25} strokeLinecap="round" strokeLinejoin="round" />
+        <path key={d} d={d} stroke="currentColor" strokeWidth={4.25} strokeLinecap="round" strokeLinejoin="round" />
       ))}
     </svg>
   );

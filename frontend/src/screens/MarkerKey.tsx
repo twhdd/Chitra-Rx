@@ -65,7 +65,7 @@ export function MarkerKey() {
   return (
     <main className="page-container">
       <div className="page-header no-print">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div className="row">
           <h1 className="page-title">Match medicine packets</h1>
         </div>
         <p className="page-subtitle">
